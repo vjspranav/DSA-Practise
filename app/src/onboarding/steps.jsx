@@ -100,7 +100,7 @@ const KEEP = [
 ]
 
 // Browser-only branch. The account branches (sign in, keep both, use my account) arrive with sync.
-export function StepSync({ summary, choice, onChoice, cleared, onConfirmFresh }) {
+export function StepSync({ summary, choice, onChoice, cleared, failed, onConfirmFresh }) {
   const [asking, setAsking] = useState(false)
   if (!summary.has && !cleared) {
     return (
@@ -131,6 +131,7 @@ export function StepSync({ summary, choice, onChoice, cleared, onConfirmFresh })
           </button>
         ))}
       </div>
+      {failed && <div className="ob-note warn" role="alert">{ic('error')}<div>Couldn't save a backup, so nothing was cleared.</div></div>}
       {asking && (
         <div className="ob-note warn" role="alertdialog" aria-label="Confirm start fresh">
           {ic('warning')}

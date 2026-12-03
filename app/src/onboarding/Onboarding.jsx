@@ -24,6 +24,7 @@ export default function Onboarding({ onFinish, onSkip }) {
   const [start, setStart] = useState(null)
   const [choice, setChoice] = useState('keep')
   const [cleared, setCleared] = useState(false)
+  const [failed, setFailed] = useState(false)
   const head = useRef(null)
 
   const picks = GOALS.filter(g => goals.includes(g.k))
@@ -50,7 +51,11 @@ export default function Onboarding({ onFinish, onSkip }) {
   })
 
   function confirmFresh() {
-    try { exportProgress() } catch { /* the download is a courtesy; clearing still needs the user's explicit confirm above */ }
+    // Never clear without a backup: if the download can't be made, keep everything and say so.
+    let saved = 0
+    try { saved = exportProgress() } catch { saved = 0 }
+    if (!saved) { setFailed(true); return }
+    setFailed(false)
     for (const k of PROGRESS_KEYS) { try { store().removeItem(k) } catch { /* blocked */ } }
     setCleared(true)
   }
@@ -71,9 +76,8 @@ export default function Onboarding({ onFinish, onSkip }) {
   return (
     <div className="fnd st ob" data-theme={theme} role="dialog" aria-modal="true" aria-label="Set up">
       <div className="st-hdr">
-        <span className="ob-logo"><i>dsa</i><span>Bench</span></span>
         <span className="st-grow" />
-        <button className="btn ghost sm" onClick={onSkip}>Skip for now</button>
+        <button className="btn ghost sm" onClick={() => onSkip({ fresh: cleared })}>Skip for now</button>
       </div>
       <div className="st-view">
         <div className="ob-hero">
@@ -94,7 +98,7 @@ export default function Onboarding({ onFinish, onSkip }) {
               {step === 0 && <StepGoals goals={goals} onToggle={toggle} summary={summary} suggestion={suggestion} onUseSuggestion={useSuggestion} sendGoals={goals} />}
               {step === 1 && <StepStart picks={picks} start={startK} onPick={setStart} hasOther={goals.includes('other')} suggestRevise={summary.has} />}
               {step === 2 && <StepEditor />}
-              {step === 3 && <StepSync summary={summary} choice={choice} onChoice={setChoice} cleared={cleared} onConfirmFresh={confirmFresh} />}
+              {step === 3 && <StepSync summary={summary} choice={choice} onChoice={setChoice} cleared={cleared} failed={failed} onConfirmFresh={confirmFresh} />}
             </div>
             <div className="ob-nav">
               <button className="btn ghost" onClick={() => go(-1)} style={{ visibility: step ? 'visible' : 'hidden' }}>Back</button>

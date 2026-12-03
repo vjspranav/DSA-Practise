@@ -1,8 +1,6 @@
 /* Onboarding: rides on the Settings page chrome (.fnd.st header, view, wrap, rows); only what is new lives here.
    Visual reference: docs/mockups/v7/onboard-settings.html #onboard. */
 .fnd.ob h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; outline: none; }
-.fnd.ob .ob-logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
-.fnd.ob .ob-logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--pri); color: var(--on-pri); display: grid; place-items: center; font-style: normal; font-family: var(--mono); font-size: 13px; font-weight: 500; }
 .fnd.ob .ob-hero { max-width: 940px; margin: 0 auto; padding: 28px 24px 0; }
 .fnd.ob .ob-hero p { color: var(--sub); }
 .fnd.ob .ob-wrap { padding-top: 20px; }

@@ -167,6 +167,31 @@ await waitFor(`!!document.querySelector('.drawer') && !document.querySelector('.
 await sleep(800)
 check('start fresh: after Finish the app has no progress and is onboarded', (await store('dsa-onboarded')) === '1' && !Object.keys(JSON.parse((await store('dsa-foundations')) ?? '{"lessons":{}}').lessons ?? {}).length && (await store('dsa-status')) === null)
 
+// backup fails: nothing is cleared
+await obOpen({ 'dsa-foundations': REVISE_50, 'dsa-status': { a: 'complete' } })
+await obCard('Solve problems'); await obBtn('Next'); await obBtn('Next')
+await ev(`URL.createObjectURL = () => { throw new Error('no downloads') }; 0`)
+await obPick('Start fresh')
+await obBtn('Download backup and start fresh')
+await sleep(500)
+check('backup fails: the progress keys are unchanged', (await store('dsa-foundations')) !== null && (await store('dsa-status')) !== null)
+check('backup fails: a plain error is shown', /Couldn't save a backup, so nothing was cleared\./.test(await obText()), await obText())
+
+// skip after start fresh: reloads so nothing is written back
+await obOpen({ 'dsa-foundations': REVISE_50, 'dsa-status': { a: 'complete' } })
+await obCard('Solve problems'); await obBtn('Next'); await obBtn('Next')
+await obPick('Start fresh')
+await obBtn('Download backup and start fresh')
+await sleep(800)
+await obBtn('Skip for now')
+await waitFor(`!!document.querySelector('.drawer') && !document.querySelector('.fnd.ob')`, 10000)
+await sleep(800)
+await ev(`document.querySelector('.brand .iconbtn')?.click()`)
+await sleep(600)
+await nav(`${BASE}/`)
+await waitFor(`!!document.querySelector('.drawer')`)
+check('skip after start fresh: still cleared after a change and a reload', !Object.keys(JSON.parse((await store('dsa-foundations')) ?? '{"lessons":{}}').lessons ?? {}).length && (await store('dsa-status')) === null && (await store('dsa-onboarded')) === '1')
+
 await obOpen({ 'dsa-foundations': REVISE_50 })
 const midBefore = await store('dsa-foundations')
 await obCard('Learn Rust'); await obBtn('Next'); await obBtn('Next')

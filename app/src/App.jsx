@@ -106,7 +106,7 @@ function AppInner() {
   return (
     <>
       {shell}
-      {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={() => finishOnboarding()} />}
+      {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={opts => finishOnboarding({ fresh: opts?.fresh })} />}
       {settingsAt && !onboarding && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
     </>
   )
