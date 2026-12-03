@@ -3,7 +3,7 @@ Description: TLS certificate for the DSA practice API custom domain (DNS validat
 Parameters:
   DomainName:
     Type: String
-    Default: api.dsa.vjspranav.dev
+    Default: dsa-api.vjspranav.dev
 Resources:
   ApiCertificate:
     Type: AWS::CertificateManager::Certificate

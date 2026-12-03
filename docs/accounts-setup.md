@@ -17,7 +17,7 @@ Create both at https://github.com/settings/developers (OAuth Apps, New OAuth App
 
 | App | Homepage URL | Authorization callback URL |
 | --- | --- | --- |
-| DSA Practise (prod) | `https://dsa.vjspranav.dev` | `https://api.dsa.vjspranav.dev/auth/github/callback` |
+| DSA Practise (prod) | `https://dsa.vjspranav.dev` | `https://dsa-api.vjspranav.dev/auth/github/callback` |
 | DSA Practise (dev) | `http://localhost:5173` | `http://localhost:5173/api/auth/github/callback` |
 
 On each app, click Generate a new client secret and keep the page open until step 3 is done.
@@ -29,7 +29,7 @@ On each app, click Generate a new client secret and keep the page open until ste
    `profile`, save. You can leave it in Testing and add yourself as a test user, or publish it.
 3. Credentials, Create credentials, OAuth client ID, type Web application.
    - Authorized JavaScript origins: `https://dsa.vjspranav.dev` and `http://localhost:5173`
-   - Authorized redirect URIs: `https://api.dsa.vjspranav.dev/auth/google/callback` and
+   - Authorized redirect URIs: `https://dsa-api.vjspranav.dev/auth/google/callback` and
      `http://localhost:5173/api/auth/google/callback`
 
 ## 3. Store ids and secrets in SSM
@@ -95,5 +95,5 @@ Replace `<prod-stack-name>` with the stack name the deploy workflow uses (it mus
 ## 6. Verify
 
 ```sh
-curl -i https://api.dsa.vjspranav.dev/me        # expect 401
+curl -i https://dsa-api.vjspranav.dev/me        # expect 401
 ```

@@ -46,7 +46,7 @@ file tab and its "C++17" label.
   - Requests: 10 per IP per day signed out, 30 per user per day signed in.
   - API throttling: 20 requests per second, bursts up to 40.
 - **Session cookie.** `HttpOnly; Secure; SameSite=Lax`. The prod cookie domain is the API host
-  `api.dsa.vjspranav.dev`. The session lasts 60 days, refreshed on use.
+  `dsa-api.vjspranav.dev`. The session lasts 60 days, refreshed on use.
 - **AWS.**
   - Region `ap-south-1`.
   - No long-lived AWS keys in GitHub (deploy uses OIDC).
@@ -366,7 +366,7 @@ file tab and its "C++17" label.
   `repo:vjspranav/DSA-Practise:ref:refs/heads/main`, with permissions to deploy this stack.
 - Create: `.github/workflows/deploy-api.yml`. It runs on pushes to main touching `infra/**` or `api/**`, runs the api
   tests, then `sam deploy` for prod.
-- Modify: `.github/workflows/deploy.yml`, to pass `VITE_API_URL=https://api.dsa.vjspranav.dev` to the build.
+- Modify: `.github/workflows/deploy.yml`, to pass `VITE_API_URL=https://dsa-api.vjspranav.dev` to the build.
 - Modify: `app/vite.config.js`, adding a dev proxy from `/api` to the dev stage URL in `DSA_DEV_API`.
 - Create: `docs/accounts-setup.md`. It gives exact owner steps and commands:
   - `brew install aws-sam-cli`
@@ -393,5 +393,5 @@ file tab and its "C++17" label.
 - [ ] **Step 3: The owner checks two browsers.** Pass a lesson in one; after a reload it shows in the other.
 - [ ] **Step 4: Run all checks.** Expected: everything passes.
 - [ ] **Step 5: Merge to main and deploy.** The API deploys through its workflow and the site through the existing
-  one. Confirm the live bundle contains "Edit tracks in Settings" and that `https://api.dsa.vjspranav.dev/me` returns
+  one. Confirm the live bundle contains "Edit tracks in Settings" and that `https://dsa-api.vjspranav.dev/me` returns
   401.

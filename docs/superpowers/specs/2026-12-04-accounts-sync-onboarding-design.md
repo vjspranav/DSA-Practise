@@ -72,7 +72,7 @@ friend, to get a guided start. In the owner's words:
 ## Architecture
 
 ```
-dsa.vjspranav.dev (GitHub Pages, static)  ──fetch, credentials: include──▶  api.dsa.vjspranav.dev
+dsa.vjspranav.dev (GitHub Pages, static)  ──fetch, credentials: include──▶  dsa-api.vjspranav.dev
                                                                          (API Gateway HTTP API, custom domain)
                                                                                     │
                                                                               Lambda (Node 20)
@@ -87,7 +87,7 @@ dsa.vjspranav.dev (GitHub Pages, static)  ──fetch, credentials: include─�
 - **Deploy.** A new GitHub Actions workflow, `deploy-api.yml`, runs on changes under `infra/**` and `api/**`. It
   authenticates with GitHub OIDC into an AWS role, so no stored AWS keys. A one-time bootstrap template for that role
   ships in `infra/bootstrap.yaml`; the owner runs it once by hand.
-- **Same-site cookie.** The API lives on `api.dsa.vjspranav.dev`, so the session cookie is same-site with the app. It
+- **Same-site cookie.** The API lives on `dsa-api.vjspranav.dev`, so the session cookie is same-site with the app. It
   is `HttpOnly; Secure; SameSite=Lax`, and the JavaScript in the page never sees it. This needs:
   - an ACM certificate in ap-south-1;
   - two DNS records at the owner's DNS provider, one for certificate validation and one CNAME for api to the API
@@ -223,7 +223,7 @@ Settings live in a synced key, `dsa-settings`. Changing a setting applies at onc
    personal admin user, used only for the one-time bootstrap.
 2. Run the bootstrap stack, which creates the GitHub OIDC deploy role.
 3. Create a GitHub OAuth App and a Google OAuth client. For each, the callback is
-   `https://api.dsa.vjspranav.dev/auth/<provider>/callback`, plus the dev-stage URL.
+   `https://dsa-api.vjspranav.dev/auth/<provider>/callback`, plus the dev-stage URL.
 4. Put the client ids and secrets in SSM (the plan gives the exact commands).
 5. Add the two DNS records (certificate validation, and the CNAME for api).
 
@@ -290,3 +290,15 @@ Settings live in a synced key, `dsa-settings`. Changing a setting applies at onc
    - `POST /requests` also keeps a per-IP counter in DynamoDB that resets daily (it expires through a TTL), at most 10
      per day. Signed-in users get 30 per day.
    - The text may be at most 1000 characters.
+
+**API hostname change (2026-12-05).** The API lives at `dsa-api.vjspranav.dev`, not `api.dsa.vjspranav.dev`.
+
+- **Why the change.** `dsa.vjspranav.dev` is a CNAME to `vjspranav.github.io`, and that name's CAA records allow only
+  DigiCert, Let's Encrypt and Sectigo. Any name under `dsa.` inherits that CAA policy, so Amazon cannot issue a
+  certificate for it; ACM validation FAILED.
+- **What still holds.**
+  - `dsa-api.vjspranav.dev` sits directly under `vjspranav.dev`, which has no CAA record.
+  - It is still same-site with `dsa.vjspranav.dev`, since both share the registrable domain `vjspranav.dev`, so the
+    `SameSite=Lax` cookie still works.
+- **Certificate.** The certificate lives in its own stack, `dsa-cert` (`infra/cert.yaml`), with the export
+  `dsa-api-certificate-arn`.
