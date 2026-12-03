@@ -5,6 +5,7 @@ import Foundations from './foundations/Foundations'
 import RustTrack from './rust/RustTrack'
 import CppLearnTrack from './cpp-learn/CppLearnTrack'
 import Problems from './problems/Problems'
+import { SettingsProvider } from './settings/useSettings'
 
 const MODE_KEY = 'dsa-mode'
 const TRACK_KEY = 'dsa-track'
@@ -28,6 +29,10 @@ function initialPath() {
 }
 
 export default function App() {
+  return <SettingsProvider><AppInner /></SettingsProvider>
+}
+
+function AppInner() {
   const [mode, setMode] = useState(() => read(MODE_KEY) === 'problems' ? 'problems' : 'foundations')
   const [track, setTrack] = useState(() => read(TRACK_KEY) === 'rust' ? 'rust' : 'cpp')
   const [path, setPath] = useState(initialPath)

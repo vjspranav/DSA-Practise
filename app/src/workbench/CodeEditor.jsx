@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import Editor from '@monaco-editor/react'
+import { useSettings } from '../settings/useSettings'
+import { editorOptions } from '../settings/settings'
 
 const THEMES = {
   'fnd-light': { base: 'vs', k: '7b3fc4', s: 'b25a00', c: '8f9bb3', bg: '#ffffff', fg: '#1c2230', num: '#a7b1c4', cur: '#f1f5fc', accent: '#1a56c4', sel: '#1a56c433' },
@@ -107,6 +110,8 @@ const OPTIONS = {
 }
 
 export default function CodeEditor({ path, value, theme, language = 'cpp', onChange, onCursor, onCheck }) {
+  const [settings] = useSettings()
+  const options = useMemo(() => ({ ...OPTIONS, ...editorOptions(settings) }), [settings])
   return (
     <Editor
       height="100%"
@@ -114,7 +119,7 @@ export default function CodeEditor({ path, value, theme, language = 'cpp', onCha
       path={path}
       value={value}
       theme={theme === 'dark' ? 'fnd-dark' : 'fnd-light'}
-      options={OPTIONS}
+      options={options}
       beforeMount={defineThemes}
       onChange={v => onChange(v ?? '')}
       onMount={(editor, monaco) => {
