@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { badRequest, tooMany, json } from '../lib/errors.js';
 
 export const MAX_TEXT = 1000;
@@ -22,7 +22,7 @@ export async function post(ctx) {
 
   const now = ctx.now();
   const iso = new Date(now).toISOString();
-  const subject = me ? `user#${me.uid}` : `ip#${createHash('sha256').update(String(ctx.ip)).digest('hex').slice(0, 32)}`;
+  const subject = me ? `user#${me.uid}` : `ip#${createHmac('sha256', await ctx.sessionKey()).update(`ip:${ctx.ip}`).digest('hex').slice(0, 32)}`;
   const count = await ctx.db.incr(`RATE#${subject}`, `DAY#${iso.slice(0, 10)}`, Math.floor(now / 1000) + 2 * 24 * 3600);
   if (count > (me ? LIMIT_USER_PER_DAY : LIMIT_ANON_PER_DAY)) throw tooMany('Too many requests today. Try again tomorrow.');
 

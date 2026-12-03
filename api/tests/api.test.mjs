@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, login, signedIn, cookieValue, APP } from './helpers.mjs';
-import { newSession, verify, sign } from '../src/lib/session.js';
+import { createHash } from 'node:crypto';
+import { newSession, verify, sign, safeReturn } from '../src/lib/session.js';
 import { createDb } from '../src/lib/db.js';
 
 const jbody = (r) => JSON.parse(r.body);
@@ -194,4 +195,108 @@ test('db wrapper builds conditional writes', async () => {
   assert.equal(await db.casPut({ pk: 'a', sk: 'b', rev: 1 }, 0), true);
   assert.equal(sent[1].input.ConditionExpression, 'attribute_not_exists(pk)');
   assert.equal(sent[0].input.TableName, 'dsa-test');
+});
+
+test('safeReturn allowlist', () => {
+  for (const bad of ['/\t/evil.com', '/%09/evil.com'.replace('%09', '\t'), '/\n/evil.com', '/\r/evil.com', '/\0', '//evil', '/\\evil', 'https://evil', 'evil', '/a b', '/a//b']) {
+    assert.equal(safeReturn(bad), '/', JSON.stringify(bad));
+  }
+  assert.equal(safeReturn('/ok#x'), '/ok#x');
+  assert.equal(safeReturn('/problems?a=1&b=2'), '/problems?a=1&b=2');
+  assert.equal(safeReturn('/%09/evil.com'), '/%09/evil.com'); // literal percent text stays on origin
+  assert.equal(new URL(safeReturn('/%09/evil.com'), APP).origin, APP);
+});
+
+test('tab in return never leaves the app origin', async () => {
+  for (const ret of ['/\t/evil.com', '/\n/evil.com', 'https://evil.example', '/%09/evil.com']) {
+    const t = setup();
+    const start = await t.call('GET', '/auth/github/start', { query: { return: ret } });
+    const state = cookieValue(start, 'dsa_state');
+    const r = await t.call('GET', '/auth/github/callback', { query: { code: 'a', state }, cookies: [`dsa_state=${state}`] });
+    assert.equal(new URL(r.headers.location).origin, APP, JSON.stringify(ret));
+  }
+});
+
+test('pkce S256 on both providers, verifier never in the URL', async () => {
+  for (const provider of ['github', 'google']) {
+    const t = setup();
+    const start = await t.call('GET', `/auth/${provider}/start`);
+    const url = new URL(start.headers.location);
+    const challenge = url.searchParams.get('code_challenge');
+    assert.ok(challenge);
+    assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+    const state = cookieValue(start, 'dsa_state');
+    await t.call('GET', `/auth/${provider}/callback`, { query: { code: 'abc', state }, cookies: [`dsa_state=${state}`] });
+    const tokenCall = t.fetch.calls.find((c) => /access_token|oauth2\.googleapis\.com\/token/.test(c.url));
+    const verifier = new URLSearchParams(tokenCall.init.body).get('code_verifier');
+    assert.ok(verifier && verifier.length >= 43);
+    assert.equal(createHash('sha256').update(verifier).digest('base64url'), challenge);
+    assert.ok(!start.headers.location.includes(verifier));
+    assert.ok(!Buffer.from(state.split('.')[0], 'base64url').toString().includes(verifier));
+  }
+});
+
+test('link refuses an identity owned by someone else and stale identities are replaced', async () => {
+  const t = setup();
+  const a = await signedIn(t); // github 42
+  const aId = jbody(await t.call('GET', '/me', { cookies: auth(a) })).user.id;
+  const b = cookieValue(await login(t, 'google'), 'dsa_session'); // google g-99, a different user
+  const r = await login(t, 'github', { session: b, link: true });
+  assert.match(r.headers.location, /auth_error=linked_elsewhere/);
+  assert.equal((await t.db.get('IDENT#github#42', 'IDENT')).uid, aId);
+  // user A's profile disappears but the identity stays: next login must not mint a session for a dead profile
+  t.db.m.delete(`USER#${aId}\u0000PROFILE`);
+  assert.equal((await t.call('GET', '/me', { cookies: auth(a) })).statusCode, 401);
+  const again = cookieValue(await login(t, 'github'), 'dsa_session');
+  const me = jbody(await t.call('GET', '/me', { cookies: auth(again) }));
+  assert.notEqual(me.user.id, aId);
+  assert.equal((await t.db.get('IDENT#github#42', 'IDENT')).uid, me.user.id);
+});
+
+test('sync error does not echo key names; device must be a string', async () => {
+  const t = setup();
+  const s = await signedIn(t);
+  const r = await t.call('PUT', '/sync', { cookies: auth(s), body: { device: 'd', changes: { 'EVIL-KEY-NAME': { value: 'x', baseRev: 0 } } } });
+  assert.equal(r.statusCode, 400);
+  assert.ok(!r.body.includes('EVIL-KEY-NAME'));
+  await t.call('PUT', '/sync', { cookies: auth(s), body: { device: { id: 'objdev' }, changes: { 'dsa-code': { value: 'x', baseRev: 0 } } } });
+  assert.ok(![...t.db.m.values()].some((i) => i.sk === 'DEVICE#objdev'));
+});
+
+test('state-changing requests with a session cookie need an allowed Origin', async () => {
+  const t = setup();
+  const s = await signedIn(t);
+  const noOrigin = await t.call('PUT', '/sync', { cookies: auth(s), origin: null, body: { device: 'd', changes: {} } });
+  assert.equal(noOrigin.statusCode, 403);
+  assert.equal((await t.call('PATCH', '/me', { cookies: auth(s), origin: null, body: { onboarded: true } })).statusCode, 403);
+  assert.equal((await t.call('POST', '/requests', { origin: null, body: { text: 'curl user' } })).statusCode, 200);
+  assert.equal((await t.call('GET', '/me', { cookies: auth(s), origin: null })).statusCode, 200);
+});
+
+test('a copied token fails after sign-out', async () => {
+  const t = setup();
+  const s = await signedIn(t);
+  const copy = s;
+  assert.equal((await t.call('GET', '/me', { cookies: auth(copy) })).statusCode, 200);
+  const out = await t.call('POST', '/auth/signout', { cookies: auth(s) });
+  assert.equal(out.statusCode, 200);
+  assert.ok(out.cookies.every((c) => !c.startsWith('dsa_session=') || c.includes('Max-Age=0')));
+  assert.equal((await t.call('GET', '/me', { cookies: auth(copy) })).statusCode, 401);
+  const fresh = cookieValue(await login(t, 'github'), 'dsa_session');
+  assert.equal((await t.call('GET', '/me', { cookies: auth(fresh) })).statusCode, 200);
+  assert.equal((await t.call('GET', '/me', { cookies: auth(copy) })).statusCode, 401);
+});
+
+test('malformed path encoding is a 400, not a 500', async () => {
+  const t = setup();
+  assert.equal((await t.call('GET', '/auth/%E0/start')).statusCode, 400);
+});
+
+test('ip hash is keyed, not a bare sha256', async () => {
+  const t = setup();
+  await t.call('POST', '/requests', { ip: '5.5.5.5', body: { text: 'hi' } });
+  const plain = createHash('sha256').update('5.5.5.5').digest('hex').slice(0, 32);
+  const rate = [...t.db.m.values()].find((i) => i.pk.startsWith('RATE#ip#'));
+  assert.notEqual(rate.pk, `RATE#ip#${plain}`);
+  assert.ok(!rate.pk.includes('5.5.5.5'));
 });

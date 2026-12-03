@@ -14,8 +14,7 @@ function deviceLabel(ua = '') {
 }
 
 function deviceId(v) {
-  const id = v && typeof v === 'object' ? v.id : v;
-  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null;
 }
 
 async function touchDevice(ctx, uid, id) {
@@ -46,7 +45,7 @@ export async function put(ctx) {
   const entries = Object.entries(changes);
   const sizes = {};
   for (const [key, c] of entries) {
-    if (!SYNC_KEYS.includes(key)) throw badRequest(`"${key}" is not a synced key.`);
+    if (!SYNC_KEYS.includes(key)) throw badRequest('One of the keys is not synced.');
     if (!c || typeof c !== 'object' || c.value === undefined || c.value === null) throw badRequest(`"${key}" needs a value.`);
     if (!Number.isInteger(c.baseRev) || c.baseRev < 0) throw badRequest(`"${key}" needs a baseRev of 0 or more.`);
     sizes[key] = sizeOf(c.value);

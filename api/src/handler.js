@@ -42,8 +42,12 @@ export function createHandler(deps) {
       if (method === 'OPTIONS') {
         response = { statusCode: 204, headers: {}, body: '' };
       } else {
-        if (origin && method !== 'GET' && method !== 'HEAD' && !isAllowedOrigin(origin, allowed)) {
-          throw new HttpError(403, 'This origin is not allowed.');
+        const cookies = parseCookies(event.cookies, headers.cookie);
+        // State-changing requests must come from an allowed origin. With a session cookie, an Origin is required.
+        if (method !== 'GET' && method !== 'HEAD') {
+          if (origin ? !isAllowedOrigin(origin, allowed) : Boolean(cookies[SESSION_COOKIE])) {
+            throw new HttpError(403, 'This origin is not allowed.');
+          }
         }
         let match = null;
         let pathMatched = false;
@@ -52,14 +56,19 @@ export function createHandler(deps) {
           if (!r) continue;
           pathMatched = true;
           if (m === method) {
-            match = { name, fn, params: r[1] ? { provider: decodeURIComponent(r[1]) } : {} };
+            let provider;
+            try {
+              provider = r[1] ? decodeURIComponent(r[1]) : undefined;
+            } catch {
+              throw badRequest('Bad request path.');
+            }
+            match = { name, fn, params: provider ? { provider } : {} };
             break;
           }
         }
         if (!match) throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed.' : 'Not found.');
         routeName = match.name;
 
-        const cookies = parseCookies(event.cookies, headers.cookie);
         let authCache;
         const ctx = {
           config,
@@ -95,11 +104,11 @@ export function createHandler(deps) {
             const p = verify(token, key, 's', Math.floor(clock() / 1000));
             if (!p) return null;
             const profile = await db.get(`USER#${p.uid}`, 'PROFILE');
-            if (!profile) return null;
+            if (!profile || (p.v || 0) !== (profile.sessionVersion || 0)) return null;
             authCache = { uid: p.uid, profile };
             if (shouldRefresh(p, Math.floor(clock() / 1000))) {
               extraCookies.push(
-                cookie(SESSION_COOKIE, newSession(p.uid, key, Math.floor(clock() / 1000)), {
+                cookie(SESSION_COOKIE, newSession(p.uid, key, Math.floor(clock() / 1000), p.v || 0), {
                   maxAge: SESSION_SECONDS,
                   secure: config.secureCookies,
                 }),
@@ -126,7 +135,9 @@ export function createHandler(deps) {
     }
 
     response.headers = { ...(response.headers || {}), ...corsHeaders(origin, allowed) };
-    if (extraCookies.length) response.cookies = [...(response.cookies || []), ...extraCookies];
+    // A response that sets or clears the session cookie itself must not be overridden by a refresh cookie.
+    const own = response.cookies || [];
+    if (extraCookies.length && !own.some((c) => c.startsWith(`${SESSION_COOKIE}=`))) response.cookies = [...own, ...extraCookies];
     console.log(JSON.stringify({ method, route: routeName, status: response.statusCode }));
     return response;
   };

@@ -54,10 +54,10 @@ export function setup({ users, now = 1_800_000_000_000, extra = {} } = {}) {
     secrets: { get: async (n) => SECRETS[n] },
     now: () => clock.t,
   });
-  const call = (method, path, { body, cookies = [], origin, query, ip = '1.2.3.4', headers = {} } = {}) =>
+  const call = (method, path, { body, cookies = [], origin = APP, query, ip = '1.2.3.4', headers = {} } = {}) =>
     handler({
       rawPath: path,
-      headers: { ...(origin ? { origin } : {}), ...headers },
+      headers: { ...(origin ? { origin } : {}), ...headers }, // origin: null sends none
       cookies,
       queryStringParameters: query,
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),

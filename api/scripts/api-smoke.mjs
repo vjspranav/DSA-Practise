@@ -1,4 +1,5 @@
 // Smoke test for a deployed stage:
+//   (dev stage: also set APP_ORIGIN=http://localhost:5173)
 //   API_URL=https://... SESSION=$(node scripts/mint-session.mjs dev) node scripts/api-smoke.mjs
 // Ends with DELETE /me, so mint a new session for the next run.
 const base = process.env.API_URL;
@@ -10,7 +11,7 @@ const check = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if
 const call = (method, path, body, cookie = true) =>
   fetch(base + path, {
     method,
-    headers: { 'content-type': 'application/json', ...(cookie ? { cookie: `dsa_session=${session}` } : {}) },
+    headers: { 'content-type': 'application/json', origin: process.env.APP_ORIGIN || 'https://dsa.vjspranav.dev', ...(cookie ? { cookie: `dsa_session=${session}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
     redirect: 'manual',
   });

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: DSA practice API, one Node 20 arm64 Lambda behind an HTTP API, with a DynamoDB table.
+Description: DSA practice API, one Node 22 arm64 Lambda behind an HTTP API, with a DynamoDB table.
 
 Parameters:
   Stage:
@@ -15,7 +15,7 @@ Parameters:
   AppOrigin:
     Type: String
     Default: https://dsa.vjspranav.dev
-    Description: Origin of the web app. CORS allows exactly this origin, plus http://localhost:5173 in dev.
+    Description: Origin of the web app. Prod CORS allows exactly this origin. The dev stage allows only http://localhost:5173.
 
 Conditions:
   IsProd: !Equals [!Ref Stage, prod]
@@ -43,8 +43,6 @@ Resources:
         Enabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: !If [IsProd, true, false]
-      SSESpecification:
-        SSEEnabled: true
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -64,11 +62,21 @@ Resources:
 
   ApiFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Target: es2022
+        Sourcemap: false
+        OutExtension:
+          - .js=.mjs
+        EntryPoints:
+          - src/handler.js
     Properties:
       FunctionName: !Sub dsa-${Stage}-api
       Description: !Sub DSA practice accounts and sync API (${Stage})
       CodeUri: ../api/
-      Handler: src/handler.handler
+      Handler: handler.handler
       Runtime: nodejs22.x
       Architectures: [arm64]
       MemorySize: 256
@@ -80,7 +88,7 @@ Resources:
           STAGE: !Ref Stage
           TABLE_NAME: !Ref Table
           APP_ORIGIN: !If [IsProd, !Ref AppOrigin, 'http://localhost:5173']
-          ALLOWED_ORIGINS: !If [IsProd, !Ref AppOrigin, !Sub '${AppOrigin},http://localhost:5173']
+          ALLOWED_ORIGINS: !If [IsProd, !Ref AppOrigin, 'http://localhost:5173']
           API_BASE: !If [IsProd, !Sub 'https://${ApiDomain}', 'http://localhost:5173/api']
       Policies:
         - Statement:

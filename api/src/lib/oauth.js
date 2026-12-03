@@ -21,26 +21,29 @@ export function createOAuth({ fetch, secrets, apiBase }) {
   const redirectUri = (provider) => `${apiBase}/auth/${provider}/callback`;
 
   return {
-    async authorizeUrl(provider, state) {
+    async authorizeUrl(provider, state, challenge) {
       const c = CONFIG[provider];
       const q = new URLSearchParams({
         client_id: await secrets.get(`${provider}-id`),
         redirect_uri: redirectUri(provider),
         scope: c.scope,
         state,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
       });
       if (provider === 'google') q.set('response_type', 'code');
       return `${c.authorize}?${q}`;
     },
 
     // Returns { id, name, avatar }. Throws a plain Error (no response text) on any failure.
-    async exchange(provider, code) {
+    async exchange(provider, code, verifier) {
       const c = CONFIG[provider];
       const params = {
         client_id: await secrets.get(`${provider}-id`),
         client_secret: await secrets.get(`${provider}-secret`),
         code,
         redirect_uri: redirectUri(provider),
+        code_verifier: verifier,
       };
       if (provider === 'google') params.grant_type = 'authorization_code';
       const tokenRes = await fetch(c.token, {

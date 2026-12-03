@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_COOKIE = 'dsa_session';
 export const STATE_COOKIE = 'dsa_state';
@@ -42,16 +42,23 @@ export function verify(token, key, type, nowSec) {
   return payload;
 }
 
-export const newSession = (uid, key, nowSec) =>
-  sign({ t: 's', uid, iat: nowSec, exp: nowSec + SESSION_SECONDS }, key);
+// v is the profile's sessionVersion at issue time. Bumping it on the profile revokes every older token.
+export const newSession = (uid, key, nowSec, v = 0) =>
+  sign({ t: 's', uid, v, iat: nowSec, exp: nowSec + SESSION_SECONDS }, key);
 
 export const shouldRefresh = (payload, nowSec) => nowSec - payload.iat > REFRESH_AFTER_SECONDS;
 
 export const newNonce = () => randomBytes(16).toString('base64url');
 
+// Returns { token, nonce }. The PKCE verifier is derived from the nonce and the key, so it never travels in the URL.
 export function newState({ provider, ret, mode, uid }, key, nowSec) {
-  return sign({ t: 'st', n: newNonce(), p: provider, r: ret, m: mode, u: uid || null, exp: nowSec + STATE_SECONDS }, key);
+  const nonce = newNonce();
+  const token = sign({ t: 'st', n: nonce, p: provider, r: ret, m: mode, u: uid || null, exp: nowSec + STATE_SECONDS }, key);
+  return { token, nonce };
 }
+
+export const pkceVerifier = (key, nonce) => b64(mac(key, `pkce:${nonce}`));
+export const pkceChallenge = (verifier) => createHash('sha256').update(verifier).digest('base64url');
 
 export function cookie(name, value, { maxAge, secure }) {
   return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -71,9 +78,11 @@ export function parseCookies(list, headerValue) {
   return out;
 }
 
-// Only same-app paths may be a post-login destination (no open redirect).
+// Only same-app paths may be a post-login destination (no open redirect). An allowlist, because the URL parser
+// strips tab, CR and LF anywhere, so a blocklist of "//" is not enough.
+const SAFE_RETURN = /^\/[A-Za-z0-9\-._~/?#=&%]*$/;
 export function safeReturn(value) {
-  if (typeof value !== 'string' || value.length > 200) return '/';
-  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\r\n]/.test(value)) return '/';
+  if (typeof value !== 'string' || value.length > 200 || !SAFE_RETURN.test(value)) return '/';
+  if (value.includes('//') || value.includes('/\\')) return '/';
   return value;
 }
