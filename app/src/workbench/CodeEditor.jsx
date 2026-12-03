@@ -96,8 +96,8 @@ const OPTIONS = {
   // No snippets, signatures or hovers: the typing is still the learner's.
   quickSuggestions: { other: true, comments: false, strings: false },
   suggestOnTriggerCharacters: false,
-  acceptSuggestionOnEnter: 'off',   // Enter always makes a new line; Tab accepts a suggestion
-  tabCompletion: 'on',
+  acceptSuggestionOnEnter: 'on',    // Enter accepts an open suggestion (the owner finds Tab unintuitive)
+  tabCompletion: 'off',
   wordBasedSuggestions: 'currentDocument',
   parameterHints: { enabled: false },
   inlineSuggest: { enabled: false },
