@@ -1,5 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { PROBLEMS } from '../data/problems'
+import { entryValue } from '../sync/merge'
+import { now } from '../foundations/time'
 
 const CODE_KEY   = 'dsa-code'
 const STATUS_KEY = 'dsa-status'
@@ -16,7 +18,7 @@ export function usePracticeStore() {
   const [, rerender] = useState(0)   // code lives in a ref (saved debounced); bump so the editor's value prop follows it
 
   const getCode = useCallback((problemId, lang) => {
-    const saved = codeMapRef.current[problemId]?.[lang]
+    const saved = entryValue(codeMapRef.current[problemId])?.[lang]
     if (saved !== undefined) return saved
     const p = PROBLEMS.find(x => x.id === problemId)
     return p?.[`${lang}Starter`] ?? ''
@@ -25,7 +27,7 @@ export function usePracticeStore() {
   const saveCode = useCallback((problemId, lang, code) => {
     codeMapRef.current = {
       ...codeMapRef.current,
-      [problemId]: { ...codeMapRef.current[problemId], [lang]: code },
+      [problemId]: { v: { ...entryValue(codeMapRef.current[problemId]), [lang]: code }, at: now() },
     }
     rerender(n => n + 1)
     clearTimeout(debounceRef.current[problemId])
@@ -35,12 +37,12 @@ export function usePracticeStore() {
   }, [])
 
   const getStatus = useCallback((problemId) =>
-    statusMap[problemId] ?? null,
+    entryValue(statusMap[problemId]) ?? null,
   [statusMap])
 
   const setStatus = useCallback((problemId, newStatus) => {
     setStatusMap(prev => {
-      const next = { ...prev, [problemId]: newStatus }
+      const next = { ...prev, [problemId]: { v: newStatus, at: now() } }
       localStorage.setItem(STATUS_KEY, JSON.stringify(next))
       return next
     })

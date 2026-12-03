@@ -39,3 +39,8 @@ test('light revise suggests nothing; describe reads plainly', () => {
   assert.equal(suggest(s), null)
   assert.match(describe(s, 1700000000000 + 3 * 86400000), /^C\+\+ Revise 3 of \d+, last opened 3 days ago$/)
 })
+
+test('counts problems stored as { v, at } entries and old bare values', () => {
+  const s = summarizeLocal(mem({ 'dsa-status': { a: { v: 'complete', at: 1 }, b: 'complete', c: { v: 'in-progress', at: 2 } } }), { problemsTotal: 10 })
+  assert.equal(s.parts.find(p => p.id === 'problems').done, 2)
+})

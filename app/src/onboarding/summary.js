@@ -23,7 +23,7 @@ export function summarizeLocal(storage, { problemsTotal = 0 } = {}) {
   const p = readProgress(storage)
   const status = json(storage, STATUS_KEY)
   const solved = status && typeof status === 'object'
-    ? Object.values(status).filter(v => v === 'complete' || v === 'solved').length : 0
+    ? Object.values(status).map(e => (e && typeof e === 'object' && 'v' in e ? e.v : e)).filter(v => v === 'complete' || v === 'solved').length : 0
   const all = [
     { id: 'cpp-learn', ...p.learn },
     { id: 'cpp-revise', ...p.revise },
