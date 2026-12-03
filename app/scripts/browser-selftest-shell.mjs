@@ -2,9 +2,9 @@
 // Browser self-test for the drawer track row and its grouped menu, headless Chrome over CDP.
 // Usage: node scripts/browser-selftest-shell.mjs
 // Uses the dev server already on :5173 when there is one, otherwise starts its own on :5197.
-// Cases: existing user, menu switches, rust, hidden track, problems, hover is not selection, keyboard and outside click.
+// Cases: onboarding (first visit, skip, multi pick, single pick, found progress, start fresh, reload), existing user, menu switches, rust, hidden track, problems, hover is not selection, keyboard and outside click.
 import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { STAGES } from '../src/data/cpp-learn/index.js'
@@ -46,6 +46,7 @@ async function waitFor(expr, ms = 15000) {
 }
 async function openWith(entries) {
   await nav(`${BASE}/?blank`)
+  entries = { 'dsa-onboarded': '1', ...entries }   // without this key onboarding covers the app (its own cases use obOpen)
   await ev(`localStorage.clear(); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
   await nav(`${BASE}/`)
   await waitFor(`!!document.querySelector('.drawer')`)
@@ -58,8 +59,123 @@ const click = sel => ev(`(() => { const b = document.querySelector(${JSON.string
 const groups = () => ev(`[...document.querySelectorAll('.tmenu .tg b')].map(b => b.textContent)`)
 const key = async k => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39 }[k] }) }
 
+const settingsOf = async () => JSON.parse((await store('dsa-settings')) ?? '{}')
 const REVISE_PASSED = { lessons: Object.fromEntries(REVISE.slice(0, 3).map(l => [l.id, { passedAt: 1700000000000 }])), last: REVISE[3].id, open: {} }
 const stageOne = STAGES[0].name
+
+
+// ---- onboarding ----
+const obOpen = async (entries = {}) => {
+  await nav(`${BASE}/?blank`)
+  await ev(`localStorage.clear(); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
+  await nav(`${BASE}/`)
+  await waitFor(`!!document.querySelector('.fnd.ob')`, 10000)
+  await sleep(500)
+}
+const obText = () => ev(`document.querySelector('.fnd.ob .ob-body')?.textContent ?? ''`)
+const obHead = () => ev(`document.querySelector('.fnd.ob .ob-body h2')?.textContent ?? ''`)
+const obCard = label => ev(`[...document.querySelectorAll('.fnd.ob .ob-gc')].find(b => b.textContent.includes(${JSON.stringify(label)}))?.click()`).then(() => sleep(250))
+const obBtn = label => ev(`[...document.querySelectorAll('.fnd.ob button')].find(b => b.textContent.includes(${JSON.stringify(label)}) && !b.disabled)?.click()`).then(() => sleep(450))
+const obPick = label => ev(`[...document.querySelectorAll('.fnd.ob [role=radio]')].find(b => b.textContent.includes(${JSON.stringify(label)}))?.click()`).then(() => sleep(300))
+const dlDir = mkdtempSync(join(tmpdir(), 'sh-dl-'))
+await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true })
+const REVISE_50 = { lessons: Object.fromEntries(REVISE.slice(0, 50).map(l => [l.id, { passedAt: 1700000000000 }])), last: REVISE[50].id, open: {} }
+
+await obOpen()
+check('first visit: the welcome heading shows', await ev(`document.querySelector('.fnd.ob h1')?.textContent`) === "Welcome. Let's set things up.")
+check('first visit: four steps listed, the first current, Next disabled', await ev(`document.querySelectorAll('.ob-steps li').length === 4 && document.querySelector('.ob-steps li.on')?.textContent.includes('What to do') && document.querySelector('.ob-nav .btn.fill').disabled`))
+check('first visit: no sign-in buttons without a server', !/Continue with|Sign in/.test(await ev(`document.querySelector('.fnd.ob').textContent`)))
+check('first visit: the shell is inert and the page is modal', await ev(`(() => { const f = [...document.querySelectorAll('.fnd:not(.st)')]; return f.length > 0 && f.every(x => x.inert) && document.querySelector('.fnd.ob').getAttribute('aria-modal') === 'true' })()`))
+check('first visit: nothing is saved as onboarded yet', (await store('dsa-onboarded')) === null)
+await cmdEnterOb()
+async function cmdEnterOb() { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers: 4 }) }
+await sleep(1500)
+check('first visit: Cmd+Enter runs nothing underneath', await ev(`document.querySelectorAll('.fnd:not(.st) .tests, .fnd:not(.st) .errtext, .fnd:not(.st) .notice, .fnd:not(.st) .btn.busy').length`) === 0)
+
+await obOpen()
+await obBtn('Skip for now')
+check('skip: dsa-onboarded is set', (await store('dsa-onboarded')) === '1')
+check('skip: onboarding is gone and the shell is live', await ev(`!document.querySelector('.fnd.ob') && !!document.querySelector('.drawer') && ![...document.querySelectorAll('.fnd')].some(x => x.inert)`))
+
+await obOpen()
+await obCard('Learn C++ from zero')
+await obCard('Learn Rust')
+check('multi pick: Next enables once something is picked', await ev(`!document.querySelector('.ob-nav .btn.fill').disabled`))
+await obBtn('Next')
+check('multi pick: step 2 asks where to start', /Where do you want to start/.test(await obHead()), await obHead())
+check('multi pick: only the two picked tracks are offered', await ev(`[...document.querySelectorAll('.ob-pk')].map(b => b.querySelector('b').textContent).join('|')`) === 'Learn C++ from zero|Learn Rust')
+await obPick('Learn Rust')
+await obBtn('Next')
+check('multi pick: step 3 is Editor basics', await obHead() === 'Editor basics', await obHead())
+await obBtn('Next')
+check('multi pick: step 4 says there is no saved progress', /No saved progress found, so you start fresh\./.test(await obText()), await obText())
+await obBtn('Finish')
+await waitFor(`!document.querySelector('.fnd.ob')`, 5000)
+await sleep(500)
+check('multi pick: picking Rust lands in Rust', (await store('dsa-track')) === 'rust' && /^Rust/.test(await rowText() ?? ''), `${await store('dsa-track')} / ${await rowText()}`)
+const savedSet = await settingsOf()
+check('multi pick: goals are saved, Rust-and-Learn keeps C++ first and opens in Learn', JSON.stringify(savedSet.goals) === '["learn","rust"]' && savedSet.tracks[0].id === 'cpp' && savedSet.tracks[0].opens === 'learn', JSON.stringify(savedSet))
+
+await obOpen()
+await obCard('Solve problems')
+await obBtn('Next')
+check('single pick skips step 2: the next screen is Editor basics', await obHead() === 'Editor basics', await obHead())
+await ev(`[...document.querySelectorAll('.fnd.ob [role=radio][aria-label="Accept a suggestion with"] ~ *, .fnd.ob [role=radiogroup][aria-label="Accept a suggestion with"] [role=radio]')].find(b => b.textContent.startsWith('Tab'))?.click()`)
+await sleep(300)
+check('single pick: an editor choice writes dsa-settings at once', (await settingsOf()).acceptKey === 'tab')
+await obBtn('Back')
+check('single pick: Back from step 3 returns to step 1, skipping step 2', /What do you want to do/.test(await obHead()), await obHead())
+await obBtn('Next'); await obBtn('Next'); await obBtn('Finish')
+await waitFor(`!document.querySelector('.fnd.ob')`, 5000)
+await sleep(600)
+check('single pick: Problems lands in Problems', (await store('dsa-mode')) === 'problems' && await ev(`!document.querySelector('.trkwrap')`))
+
+await obOpen({ 'dsa-foundations': REVISE_50 })
+check('found progress: step 1 says so', /We found progress in this browser/.test(await obText()), await obText())
+check('found progress: the summary and a suggestion show', /C\+\+ Revise 50 of \d+/.test(await obText()) && /suggest solving problems/.test(await obText()), await obText())
+check('found progress: the Revise card carries its count', await ev(`!!([...document.querySelectorAll('.ob-gc')].find(b => b.textContent.includes('Brush up'))?.textContent.includes('50 of'))`))
+const progBefore = await store('dsa-foundations')
+await obBtn('Use this suggestion')
+check('found progress: using the suggestion picks Revise and Problems', await ev(`[...document.querySelectorAll('.ob-gc.on')].map(b => b.querySelector('b').textContent).join('|')`) === 'Brush up C++ you once knew|Solve problems')
+await obBtn('Next')
+check('found progress: step 2 suggests starting in Revise', await ev(`document.querySelector('.ob-pk.on')?.textContent.includes('Brush up')`) && /picks up where you left off/.test(await obText()))
+await obBtn('Next'); await obBtn('Next')
+check('found progress: step 4 offers Keep it (recommended) and Start fresh', await ev(`[...document.querySelectorAll('.ob-keep [role=radio]')].map(b => b.querySelector('b').textContent).join('|')`) === 'Keep it|Start fresh' && /Recommended/.test(await obText()))
+await obBtn('Finish')
+await waitFor(`!document.querySelector('.fnd.ob')`, 5000)
+await sleep(800)
+check('found progress: Keep it leaves progress unchanged', JSON.stringify(JSON.parse(await store('dsa-foundations')).lessons) === JSON.stringify(JSON.parse(progBefore).lessons))
+check('found progress: lands in Revise', (await store('dsa-cpp-path')) === 'revise' && /C\+\+ · Revise/.test(await rowText() ?? ''), String(await rowText()))
+
+await obOpen({ 'dsa-foundations': REVISE_50, 'dsa-code': { x: { cpp: 'int main(){}' } }, 'dsa-status': { a: 'complete' }, 'dsa-rust': { lessons: {} }, 'dsa-cpp-learn': { lessons: {} } })
+await obCard('Solve problems')
+await obBtn('Next'); await obBtn('Next')
+await obPick('Start fresh')
+check('start fresh: asks to confirm and nothing is cleared yet', await ev(`!!document.querySelector('.ob-note.warn')`) && (await store('dsa-foundations')) !== null)
+check('start fresh: Finish is held until the choice is confirmed', await ev(`document.querySelector('.ob-nav .btn.fill').disabled`))
+await obBtn('Download backup and start fresh')
+await sleep(1200)
+const files = readdirSync(dlDir)
+check('start fresh: a backup file is downloaded', files.some(f => /^dsa-progress-.*\.json$/.test(f)), JSON.stringify(files))
+const gone = []
+for (const k of ['dsa-foundations', 'dsa-rust', 'dsa-cpp-learn', 'dsa-code', 'dsa-status']) gone.push(await store(k) === null)
+check('start fresh: the synced progress keys are cleared', gone.every(Boolean), JSON.stringify(gone))
+check('start fresh: dsa-settings is kept', (await store('dsa-settings')) !== null)
+check('start fresh: the screen says so', /Backup downloaded/.test(await obText()), await obText())
+await obBtn('Finish')
+await waitFor(`!!document.querySelector('.drawer') && !document.querySelector('.fnd.ob')`, 10000)
+await sleep(800)
+check('start fresh: after Finish the app has no progress and is onboarded', (await store('dsa-onboarded')) === '1' && !Object.keys(JSON.parse((await store('dsa-foundations')) ?? '{"lessons":{}}').lessons ?? {}).length && (await store('dsa-status')) === null)
+
+await obOpen({ 'dsa-foundations': REVISE_50 })
+const midBefore = await store('dsa-foundations')
+await obCard('Learn Rust'); await obBtn('Next'); await obBtn('Next')
+check('reload mid flow: reached step 3', await obHead() === 'Editor basics' || /Editor basics|progress/i.test(await obHead()), await obHead())
+await ev(`location.reload()`)
+await waitFor(`!!document.querySelector('.fnd.ob')`, 10000)
+await sleep(600)
+check('reload mid flow: onboarding shows again from step 1', /What do you want to do/.test(await obHead()) && (await store('dsa-onboarded')) === null, await obHead())
+check('reload mid flow: progress is unchanged', (await store('dsa-foundations')) === midBefore)
 
 // ---- existing user ----
 await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise', 'dsa-foundations': REVISE_PASSED })
@@ -176,7 +292,6 @@ const sec = name => ev(`[...document.querySelectorAll('.st-mi')].find(b => b.tex
 const radio = (group, label) => ev(`[...document.querySelectorAll('.st [role=radiogroup][aria-label=${JSON.stringify(group)}] [role=radio]')].find(b => b.textContent.startsWith(${JSON.stringify(label)}))?.click()`).then(() => sleep(300))
 const sw = label => ev(`document.querySelector('.st [role=switch][aria-label=${JSON.stringify(label)}]')?.click()`).then(() => sleep(300))
 const done = () => ev(`[...document.querySelectorAll('.st-hdr .btn')].find(b => b.textContent.trim() === 'Done')?.click()`).then(() => sleep(400))
-const settingsOf = async () => JSON.parse((await store('dsa-settings')) ?? '{}')
 
 await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise', 'dsa-foundations': REVISE_PASSED })
 await openSettingsPage()

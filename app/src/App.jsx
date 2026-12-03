@@ -8,10 +8,13 @@ import Problems from './problems/Problems'
 import { SettingsProvider } from './settings/useSettings'
 import { onOpenSettings } from './settings/nav'
 import SettingsPage from './settings/SettingsPage'
+import Onboarding from './onboarding/Onboarding'
+import { PROGRESS_KEYS } from './onboarding/summary'
 
 const MODE_KEY = 'dsa-mode'
 const TRACK_KEY = 'dsa-track'
 const PATH_KEY = 'dsa-cpp-path'
+const ONBOARDED_KEY = 'dsa-onboarded'
 
 function read(key) { try { return localStorage.getItem(key) } catch { return null } }
 function write(key, v) { try { localStorage.setItem(key, v) } catch { /* storage blocked */ } }
@@ -65,8 +68,27 @@ function AppInner() {
   const [settingsAt, setSettingsAt] = useState(null)
   useEffect(() => onOpenSettings(setSettingsAt), [])
   const closeSettings = useCallback(() => setSettingsAt(null), [])
-  // The shell stays mounted under Settings but can't be reached by keyboard, pointer or screen reader.
-  const settingsOpen = settingsAt !== null
+  // First run (no dsa-onboarded): a page over the shell, like Settings. Skip counts as done.
+  const [onboarding, setOnboarding] = useState(() => read(ONBOARDED_KEY) === null)
+  function finishOnboarding({ land, fresh } = {}) {
+    write(ONBOARDED_KEY, '1')
+    if (land) {
+      switchMode(land.mode)
+      if (land.mode !== 'problems') {
+        switchTrack(land.track)
+        if (land.track === 'cpp') switchPath(land.path)
+      }
+    }
+    if (fresh) {
+      // The shell's stores hold the old progress in memory and would write it back; clear once more and reload.
+      for (const k of PROGRESS_KEYS) { try { localStorage.removeItem(k) } catch { /* blocked */ } }
+      location.reload()
+      return
+    }
+    setOnboarding(false)
+  }
+  // The shell stays mounted under Settings or onboarding but can't be reached by keyboard, pointer or screen reader.
+  const settingsOpen = settingsAt !== null || onboarding
   useEffect(() => {
     if (!settingsOpen) return
     const roots = [...document.querySelectorAll('.fnd:not(.st)')]
@@ -84,7 +106,8 @@ function AppInner() {
   return (
     <>
       {shell}
-      {settingsAt && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
+      {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={() => finishOnboarding()} />}
+      {settingsAt && !onboarding && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
     </>
   )
 }

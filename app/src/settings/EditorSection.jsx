@@ -7,11 +7,11 @@ const ACCEPT = {
   tab: 'Tab accepts a suggestion; Enter always starts a new line.',
 }
 
-export default function EditorSection() {
+// The four editor rows, shared by Settings and onboarding's "Editor basics" step.
+export function EditorRows() {
   const [s, update] = useSettings()
   return (
-    <div className="card st-pad">
-      <h3>Editor</h3>
+    <>
       <Row title="Theme" desc="Follow your device, or pick one.">
         <Opts label="Theme" value={s.theme} onPick={theme => update({ theme })}
           options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'System', true]]} />
@@ -27,6 +27,15 @@ export default function EditorSection() {
         <Opts label="Accept a suggestion with" value={s.acceptKey} onPick={acceptKey => update({ acceptKey })}
           options={[['enter', 'Enter', true], ['tab', 'Tab']]} />
       </Row>
+    </>
+  )
+}
+
+export default function EditorSection() {
+  return (
+    <div className="card st-pad">
+      <h3>Editor</h3>
+      <EditorRows />
     </div>
   )
 }

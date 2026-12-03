@@ -51,7 +51,7 @@ async function waitFor(expr, ms = 60000) {
 // Fresh page with these localStorage entries, then the app opened (compiler ready) in 'ui' mode.
 async function openWith(entries) {
   await nav(`${BASE}/?blank`)
-  await ev(`localStorage.clear(); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
+  await ev(`localStorage.clear(); localStorage.setItem('dsa-onboarded', '1'); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
   await nav(`${BASE}/?cppLearnSelfTest=ui`)
   await waitFor('window.__cppLearnSelfTest?.ready === true', 90000)
 }
