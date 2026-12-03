@@ -18,12 +18,10 @@ const legend = (
 )
 
 // The Rust track: its own progress store, the shared Track frame, the Rust workbench.
-export default function RustTrack({ prefs, onMode, onTrack }) {
+export default function RustTrack({ prefs, onMode, onPick }) {
   const store = useRustStore(prefs)
-  const done = LESSONS.filter(l => store.rec(l.id).passedAt).length
   const drawerProps = {
-    track: 'rust', onTrack, className: 'wrap', legend, emptyText: 'Lessons are on the way',
-    overall: `Rust · ${done} of ${LESSONS.length} done`,
+    track: 'rust', path: 'learn', onTrackPick: onPick, className: 'wrap', legend, emptyText: 'Lessons are on the way',
     stageArt: s => <span className="art ic"><span className="ms">{STAGE_ICON[s.id] ?? 'code'}</span></span>,
     markOf: l => MARKS[l.kind],
   }

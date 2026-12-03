@@ -1,19 +1,18 @@
 import { ART } from './art'
-import { Brand, Group, Item, Overall, PathSwitch, TrackSwitch } from '../workbench/DrawerParts'
+import { Brand, Group, Item } from '../workbench/DrawerParts'
+import { TrackRow } from '../workbench/TrackMenu'
 
-// The lesson list for a track. Optional extras (the Rust track uses them): `track`/`onTrack` for the C++ | Rust
-// selector, `path`/`onPath` for the Learn | Revise selector under it (C++ track only), `stageArt(stage)` for a custom stage icon, `markOf(lesson)` for a per-kind marker, `legend`, `className`.
+// The lesson list for a track. `track`/`path`/`onTrackPick` drive the track row under the Foundations | Problems switch
+// (`path` is the C++ Learn | Revise choice). Optional extras: `stageArt(stage)` for a custom stage icon, `markOf(lesson)` for a per-kind marker, `legend`, `className`.
 export default function Drawer({
   stages, total, doneCount, againList, isDone, isDue, currentId, inRedo, justDone, open, onToggleGroup, onPick, onMin, onTheme, onMode,
-  overall = `${doneCount} of ${total} lessons done`, track, onTrack, path, onPath, stageArt, markOf, legend, className = '', emptyText = 'No lessons yet',
+  track = 'cpp', path, onTrackPick, stageArt, markOf, legend, className = '', emptyText = 'No lessons yet',
 }) {
   const inAgainNow = inRedo && againList.some(a => a.id === currentId)
   return (
     <aside className={`drawer ${className}`.trim()}>
       <Brand mode="foundations" onMode={onMode} onMin={onMin} onTheme={onTheme} />
-      {onTrack && <TrackSwitch track={track} onTrack={onTrack} />}
-      {onPath && track === 'cpp' && <PathSwitch path={path} onPath={onPath} />}
-      <Overall text={overall} pct={total ? doneCount / total * 100 : 0} />
+      {onTrackPick && <TrackRow track={track} path={path} progress={{ done: doneCount, total }} onPick={onTrackPick} />}
       <nav className="nav">
         {againList.length > 0 && (
           <Group id="again" open={open.again} name="Write again" count={againList.length} onToggle={onToggleGroup}

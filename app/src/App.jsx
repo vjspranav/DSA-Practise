@@ -53,11 +53,16 @@ function AppInner() {
     write(PATH_KEY, next)
     setPath(next)
   }
+  // A choice from the drawer's track row: a track, and for C++ which path.
+  function pick({ track: nextTrack, path: nextPath }) {
+    if (nextTrack !== track) switchTrack(nextTrack)
+    if (nextTrack === 'cpp' && nextPath && nextPath !== path) switchPath(nextPath)
+  }
 
   if (mode === 'problems') return <Problems prefs={store} onMode={switchMode} />
   return track === 'rust'
-    ? <RustTrack prefs={store} onMode={switchMode} onTrack={switchTrack} />
+    ? <RustTrack prefs={store} onMode={switchMode} onPick={pick} />
     : path === 'learn'
-      ? <CppLearnTrack prefs={store} onMode={switchMode} onTrack={switchTrack} path={path} onPath={switchPath} />
-      : <Foundations store={store} onMode={switchMode} onTrack={switchTrack} path={path} onPath={switchPath} />
+      ? <CppLearnTrack prefs={store} onMode={switchMode} onPick={pick} path={path} />
+      : <Foundations store={store} onMode={switchMode} onPick={pick} path={path} />
 }
