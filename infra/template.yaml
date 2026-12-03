@@ -1,0 +1,143 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DSA practice API, one Node 20 arm64 Lambda behind an HTTP API, with a DynamoDB table.
+
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [dev, prod]
+    Default: dev
+    Description: Deploy as stack dsa-api-<stage>. Only prod gets the custom domain.
+  ApiDomain:
+    Type: String
+    Default: dsa-api.vjspranav.dev
+    Description: Custom domain for the prod API. The certificate comes from the dsa-cert stack export dsa-api-certificate-arn.
+  AppOrigin:
+    Type: String
+    Default: https://dsa.vjspranav.dev
+    Description: Origin of the web app. CORS allows exactly this origin, plus http://localhost:5173 in dev.
+
+Conditions:
+  IsProd: !Equals [!Ref Stage, prod]
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub dsa-${Stage}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsProd, true, false]
+      SSESpecification:
+        SSEEnabled: true
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/dsa-${Stage}-api
+      RetentionInDays: 30
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: !Sub dsa-api-${Stage}
+      Description: !Sub DSA practice API (${Stage})
+      DisableExecuteApiEndpoint: !If [IsProd, true, false]
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub dsa-${Stage}-api
+      Description: !Sub DSA practice accounts and sync API (${Stage})
+      CodeUri: ../api/
+      Handler: src/handler.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          STAGE: !Ref Stage
+          TABLE_NAME: !Ref Table
+          APP_ORIGIN: !If [IsProd, !Ref AppOrigin, 'http://localhost:5173']
+          ALLOWED_ORIGINS: !If [IsProd, !Ref AppOrigin, !Sub '${AppOrigin},http://localhost:5173']
+          API_BASE: !If [IsProd, !Sub 'https://${ApiDomain}', 'http://localhost:5173/api']
+      Policies:
+        - Statement:
+            - Sid: TableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+                - dynamodb:BatchWriteItem
+              Resource: !GetAtt Table.Arn
+            - Sid: ReadStageParameters
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/dsa/${Stage}/*
+            - Sid: DecryptSsmSecureStrings
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        Any:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+  CustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: IsProd
+    Properties:
+      DomainName: !Ref ApiDomain
+      DomainNameConfigurations:
+        - CertificateArn: !ImportValue dsa-api-certificate-arn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  CustomDomainMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: IsProd
+    DependsOn: HttpApiApiGatewayDefaultStage
+    Properties:
+      DomainName: !Ref CustomDomain
+      ApiId: !Ref HttpApi
+      Stage: $default
+
+Outputs:
+  ApiUrl:
+    Description: Default execute-api URL (disabled in prod, use the custom domain there)
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  TableName:
+    Value: !Ref Table
+  CustomDomainTarget:
+    Condition: IsProd
+    Description: Regional target for the Namecheap CNAME (Host dsa-api)
+    Value: !GetAtt CustomDomain.RegionalDomainName
