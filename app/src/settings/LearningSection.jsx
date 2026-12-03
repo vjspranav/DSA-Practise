@@ -12,12 +12,14 @@ export default function LearningSection() {
   const [settings, update] = useSettings()
   const tracks = settings.tracks.filter(t => LANGS[t.id])
   const setTrack = (id, patch) => update({ tracks: settings.tracks.map(t => (t.id === id ? { ...t, ...patch } : t)) })
+  // Moves within the listed tracks (the same list the arrows are disabled against); unknown entries keep their slots.
   function move(id, d) {
-    const list = [...settings.tracks]
-    const i = list.findIndex(t => t.id === id), j = i + d
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-    update({ tracks: list })
+    const i = tracks.findIndex(t => t.id === id), j = i + d
+    if (j < 0 || j >= tracks.length) return
+    const moved = [...tracks]
+    ;[moved[i], moved[j]] = [moved[j], moved[i]]
+    let k = 0
+    update({ tracks: settings.tracks.map(t => (LANGS[t.id] ? moved[k++] : t)) })
   }
   return (
     <>

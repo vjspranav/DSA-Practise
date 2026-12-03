@@ -3,8 +3,8 @@ import { Row, Opts, Switch } from './controls'
 
 const SIZES = [12, 13.5, 15, 17]
 const ACCEPT = {
-  enter: 'Enter accepts the highlighted suggestion, Tab indents as usual.',
-  tab: 'Tab accepts a suggestion, and Enter always starts a new line.',
+  enter: 'Enter accepts the highlighted suggestion; Tab also accepts one when the list is open.',
+  tab: 'Tab accepts a suggestion; Enter always starts a new line.',
 }
 
 export default function EditorSection() {

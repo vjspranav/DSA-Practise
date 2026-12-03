@@ -65,6 +65,14 @@ function AppInner() {
   const [settingsAt, setSettingsAt] = useState(null)
   useEffect(() => onOpenSettings(setSettingsAt), [])
   const closeSettings = useCallback(() => setSettingsAt(null), [])
+  // The shell stays mounted under Settings but can't be reached by keyboard, pointer or screen reader.
+  const settingsOpen = settingsAt !== null
+  useEffect(() => {
+    if (!settingsOpen) return
+    const roots = [...document.querySelectorAll('.fnd:not(.st)')]
+    roots.forEach(r => { r.inert = true; r.setAttribute('aria-hidden', 'true') })
+    return () => roots.forEach(r => { r.inert = false; r.removeAttribute('aria-hidden') })
+  }, [settingsOpen])
 
   const shell = mode === 'problems'
     ? <Problems prefs={store} onMode={switchMode} />

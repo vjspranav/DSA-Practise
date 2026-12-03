@@ -1,7 +1,7 @@
 /* Settings page: full-page two-pane view over the app. Tokens come from .fnd (workbench.css); classes are st-* so
    nothing here touches the shell. Visual reference: docs/mockups/v7/onboard-settings.html #settings. */
 .fnd.st { display: flex; flex-direction: column; z-index: 60; grid-template-columns: none; transition: none; animation: st-in .45s var(--ease); }
-@keyframes st-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes st-in { from { transform: translateY(14px); } to { transform: none; } }
 .fnd.st h2 { font-size: 18px; font-weight: 600; }
 .fnd.st h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
 .fnd.st .btn.ghost { border: 1px solid var(--line); background: var(--card); color: var(--text); }
@@ -18,7 +18,7 @@
 .fnd.st .st-mi:hover { background: var(--card2); }
 .fnd.st .st-mi.on { background: var(--pri-c); color: var(--on-pri-c); }
 .fnd.st .st-pane { display: flex; flex-direction: column; gap: 14px; min-width: 0; animation: st-pane .35s var(--ease); }
-@keyframes st-pane { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes st-pane { from { transform: translateY(6px); } to { transform: none; } }
 .fnd.st .st-pad { padding: 20px; }
 .fnd.st .st-sub { color: var(--sub); }
 .fnd.st .st-small { font-size: 13.5px; }
