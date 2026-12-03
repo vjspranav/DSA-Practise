@@ -112,6 +112,7 @@ const OPTIONS = {
 export default function CodeEditor({ path, value, theme, language = 'cpp', onChange, onCursor, onCheck }) {
   const [settings] = useSettings()
   const options = useMemo(() => ({ ...OPTIONS, ...editorOptions(settings) }), [settings])
+  if (import.meta.env.DEV) window.__monacoOptions = options   // dev-only: lets the self-tests read the live options
   return (
     <Editor
       height="100%"

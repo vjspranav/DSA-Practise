@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useWasmClang } from './runtime/useWasmClang'
 import { useFoundationsStore } from './foundations/useFoundationsStore'
 import Foundations from './foundations/Foundations'
@@ -6,6 +6,8 @@ import RustTrack from './rust/RustTrack'
 import CppLearnTrack from './cpp-learn/CppLearnTrack'
 import Problems from './problems/Problems'
 import { SettingsProvider } from './settings/useSettings'
+import { onOpenSettings } from './settings/nav'
+import SettingsPage from './settings/SettingsPage'
 
 const MODE_KEY = 'dsa-mode'
 const TRACK_KEY = 'dsa-track'
@@ -59,10 +61,22 @@ function AppInner() {
     if (nextTrack === 'cpp' && nextPath && nextPath !== path) switchPath(nextPath)
   }
 
-  if (mode === 'problems') return <Problems prefs={store} onMode={switchMode} />
-  return track === 'rust'
-    ? <RustTrack prefs={store} onMode={switchMode} onPick={pick} />
-    : path === 'learn'
-      ? <CppLearnTrack prefs={store} onMode={switchMode} onPick={pick} path={path} />
-      : <Foundations store={store} onMode={switchMode} onPick={pick} path={path} />
+  // Settings is a full page over the shell, which stays mounted so Done returns to the same lesson.
+  const [settingsAt, setSettingsAt] = useState(null)
+  useEffect(() => onOpenSettings(setSettingsAt), [])
+  const closeSettings = useCallback(() => setSettingsAt(null), [])
+
+  const shell = mode === 'problems'
+    ? <Problems prefs={store} onMode={switchMode} />
+    : track === 'rust'
+      ? <RustTrack prefs={store} onMode={switchMode} onPick={pick} />
+      : path === 'learn'
+        ? <CppLearnTrack prefs={store} onMode={switchMode} onPick={pick} path={path} />
+        : <Foundations store={store} onMode={switchMode} onPick={pick} path={path} />
+  return (
+    <>
+      {shell}
+      {settingsAt && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
+    </>
+  )
 }

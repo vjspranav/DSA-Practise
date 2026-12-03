@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../settings/useSettings'
+import { openSettings } from '../settings/nav'
 import { readProgress } from './trackProgress'
 import { Bar } from './DrawerParts'
 
@@ -29,8 +30,7 @@ function place() {
   return { top, left, width: w, maxHeight: Math.max(120, window.innerHeight - top - 12) }
 }
 
-// Settings arrives in a later task; until then the footer link only closes the menu.
-export function openSettings(section) { void section }
+export { openSettings }
 
 function storage() { try { return window.localStorage } catch { return { getItem: () => null } } }
 

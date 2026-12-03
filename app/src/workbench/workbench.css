@@ -249,6 +249,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd .bk-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; text-align: left; color: var(--text); }
 .fnd .bk-item:hover { background: var(--card2); }
 .fnd .bk-item .ms { font-size: 20px; color: var(--pri); }
+.fnd .bk-sep { height: 1px; background: var(--line); margin: 4px 8px; }
 .fnd .bk-confirm { padding: 8px 8px 4px; }
 .fnd .bk-confirm p, .fnd .bk-err, .fnd .bk-note { margin: 0; line-height: 1.4; }
 .fnd .bk-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

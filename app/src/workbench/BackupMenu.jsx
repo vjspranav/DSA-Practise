@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openSettings } from '../settings/nav'
 import { exportProgress, readBackup, applyBackup } from './backup'
 
 // Small "more" menu in the drawer header: theme switch, export progress to a file, or import one (with a confirm step).
@@ -67,6 +68,8 @@ export default function BackupMenu({ onTheme }) {
               </button>
               <button role="menuitem" className="bk-item" onClick={doExport}><span className="ms">download</span>Export progress</button>
               <button role="menuitem" className="bk-item" onClick={() => file.current.click()}><span className="ms">upload</span>Import progress…</button>
+              <div className="bk-sep" />
+              <button role="menuitem" className="bk-item" onClick={() => { close(); openSettings('learning') }}><span className="ms">settings</span>Settings</button>
               {error && <p className="bk-err" role="alert">{error}</p>}
               {note && <p className="bk-note" role="status">{note}</p>}
             </>
