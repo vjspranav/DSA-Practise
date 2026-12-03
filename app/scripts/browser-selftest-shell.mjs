@@ -56,7 +56,7 @@ const menuOpen = () => ev(`document.querySelector('.tmenu')?.classList.contains(
 const openMenu = async () => { await ev(`document.querySelector('.trkwrap .tr')?.click()`); await sleep(450) }
 const click = sel => ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); b?.click(); return !!b })()`)
 const groups = () => ev(`[...document.querySelectorAll('.tmenu .tg b')].map(b => b.textContent)`)
-const key = async k => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27, ArrowDown: 40, ArrowUp: 38 }[k] }) }
+const key = async k => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39 }[k] }) }
 
 const REVISE_PASSED = { lessons: Object.fromEntries(REVISE.slice(0, 3).map(l => [l.id, { passedAt: 1700000000000 }])), last: REVISE[3].id, open: {} }
 const stageOne = STAGES[0].name
@@ -123,6 +123,46 @@ await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise', 'dsa-settings': {
 await openMenu()
 const names = await groups()
 check('hidden track: the menu has no Rust group', Array.isArray(names) && names.length === 1 && !names.includes('Rust'), JSON.stringify(names))
+
+// ---- small viewport: the menu is never clipped ----
+await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise' })
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 640, deviceScaleFactor: 1, mobile: false })
+await sleep(500)
+await openMenu()
+const fit = await ev(`(() => { const f = document.querySelector('.tmenu .tfoot'); const r = f.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+  return { inView: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, hit: hit === f || f.contains(hit), r: [r.left, r.top, r.right, r.bottom] } })()`)
+check('390x640: "Edit tracks in Settings" is fully inside the viewport', fit?.inView, JSON.stringify(fit))
+check('390x640: the link is clickable (nothing covers it)', fit?.hit, JSON.stringify(fit))
+await send('Emulation.clearDeviceMetricsOverride')
+await sleep(300)
+
+// ---- collapsed drawer: the compact icon opens the same menu ----
+await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise' })
+await ev(`document.querySelector('.brand .iconbtn')?.click()`)
+await sleep(700)
+check('collapsed: the row is hidden and the icon shows with a tooltip', await ev(`(() => { const i = document.querySelector('.tr-ico'); return !!i && i.offsetParent !== null && document.querySelector('.tr').offsetParent === null && i.title === 'C++ · Revise' })()`))
+await ev(`document.querySelector('.tr-ico').click()`)
+await sleep(450)
+check('collapsed: the icon opens the menu, fully in view', await ev(`(() => { const m = document.querySelector('.tmenu'); const r = m.getBoundingClientRect(); return m.classList.contains('open') && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight })()`))
+await ev(`document.querySelectorAll('.tmenu .tg')[1]?.click()`)
+await waitFor(`localStorage.getItem('dsa-track') === 'rust'`)
+await sleep(600)
+check('collapsed: picking Rust switches the track', (await store('dsa-track')) === 'rust' && !(await menuOpen()))
+check('collapsed: focus returns to the icon after a pick', await ev(`document.activeElement?.classList.contains('tr-ico')`))
+
+// ---- keyboard: Left/Right move between segments ----
+await openWith({ 'dsa-track': 'cpp', 'dsa-cpp-path': 'revise' })
+await openMenu()
+await key('ArrowRight'); await key('ArrowRight')
+check('keyboard: Right arrow moves across the Learn and Revise segments', await ev(`document.activeElement?.textContent === 'Revise'`), String(await ev(`document.activeElement?.textContent`)))
+await key('ArrowLeft')
+check('keyboard: Left arrow moves back', await ev(`document.activeElement?.textContent === 'Learn'`))
+await key('ArrowDown')
+check('keyboard: Down arrow moves to the next group', await ev(`document.activeElement?.textContent.includes('Rust')`))
+check('menu has no role=group inside role=menu', await ev(`!document.querySelector('.tmenu [role=group]')`))
+await ev(`document.querySelector('.main')?.focus?.(); document.querySelector('.trkwrap .tr').focus(); document.querySelector('.brand .iconbtn').focus()`)
+await sleep(400)
+check('focus leaving the menu closes it', !(await menuOpen()))
 
 // ---- problems ----
 await openWith({ 'dsa-mode': 'problems' })

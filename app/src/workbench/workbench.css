@@ -189,7 +189,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd .tr .ms { font-size: 18px; color: var(--sub); transition: transform .3s var(--ease); }
 .fnd .tr[aria-expanded=true] .ms { transform: rotate(180deg); }
 .fnd .tr .bar-track { height: 3px; }
-.fnd .tmenu { position: absolute; top: calc(100% + 6px); left: -2px; right: -2px; z-index: 45; padding: 6px; box-shadow: var(--float); border: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top left; pointer-events: none; transition: opacity .2s, transform .3s var(--ease), visibility 0s .3s; }
+.fnd .tmenu { position: fixed; top: 0; left: 0; width: 300px; overflow-y: auto; overscroll-behavior: contain; z-index: 45; padding: 6px; box-shadow: var(--float); border: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top left; pointer-events: none; transition: opacity .2s, transform .3s var(--ease), visibility 0s .3s; }
 .fnd .tmenu.open { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .2s, transform .3s var(--ease); }
 .fnd .tg { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 11px 12px 11px 16px; border-radius: 8px; cursor: pointer; transition: background .15s; }
 .fnd .tg + .tg { margin-top: 2px; }
@@ -208,13 +208,12 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd .tfoot { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin-top: 4px; padding: 0 12px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; font-size: 12.5px; color: var(--sub); transition: background .15s, color .15s; }
 .fnd .tfoot:hover { background: rgba(120, 140, 180, .09); color: var(--text); }
 .fnd .tfoot .ms { font-size: 16px; }
-.fnd.min .trkwrap { display: none; }
-.fnd .trk { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 4px 12px; }
-.fnd .trk button { height: 30px; border-radius: 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--sub); background: var(--card2); }
-.fnd .trk button:hover { color: var(--text); }
-.fnd .trk button.on { background: var(--pri-c); color: var(--on-pri-c); }
-.fnd.min .trk { grid-template-columns: 1fr; margin: 0 0 8px; }
-.fnd.min .trk button { font-size: 12px; }
+.fnd .tr-ico { display: none; }
+.fnd.min .trkwrap { margin: 0 0 8px; display: grid; place-items: center; }
+.fnd.min .tr { display: none; }
+.fnd.min .tr-ico { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 8px; background: var(--card); box-shadow: var(--elev); transition: background .2s; }
+.fnd.min .tr-ico:hover { background: var(--card2); }
+.fnd.min .tr-ico .ms { color: var(--pri); }
 .fnd.min .legend { display: none; }
 .fnd .item .kind { font-size: 16px; color: var(--sub); opacity: .85; }
 .fnd .item.on .kind { color: var(--on-pri-c); }
