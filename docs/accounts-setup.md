@@ -84,7 +84,7 @@ while it waits.
    ```
 
    Add a CNAME with that Name as Host and that Value as target.
-2. API CNAME: Host `api.dsa`, type CNAME, target the API Gateway regional domain name from the stack outputs:
+2. API CNAME: Host `dsa-api`, type CNAME, target the API Gateway regional domain name from the stack outputs:
 
    ```sh
    aws cloudformation describe-stacks --stack-name <prod-stack-name> --query "Stacks[0].Outputs"
