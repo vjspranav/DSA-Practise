@@ -5,7 +5,7 @@ const FOUNDATIONS_KEY = 'dsa-foundations'
 export const DEFAULT_SETTINGS = {
   v: 1,
   theme: 'system',
-  fontSize: 14,
+  fontSize: 13.5,
   autocomplete: true,
   acceptKey: 'enter',
   tracks: [{ id: 'cpp', show: true, opens: 'learn' }, { id: 'rust', show: true }],

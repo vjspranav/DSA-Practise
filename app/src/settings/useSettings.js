@@ -1,4 +1,4 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, createElement, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings'
 
 const Ctx = createContext([DEFAULT_SETTINGS, () => {}])
@@ -9,12 +9,8 @@ function storage() {
 
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => loadSettings(storage()))
-  const update = useCallback(patch => setSettings(s => {
-    const next = { ...s, ...patch }
-    saveSettings(storage(), next)
-    return next
-  }), [])
-  // Persist the migrated/filled-in settings on first load too.
+  const update = useCallback(patch => setSettings(s => ({ ...s, ...patch })), [])
+  // The one place settings are saved; also persists the migrated/filled-in values on first load.
   useEffect(() => { saveSettings(storage(), settings) }, [settings])
   return createElement(Ctx.Provider, { value: [settings, update] }, children)
 }
@@ -24,16 +20,16 @@ export function useSettings() {
 }
 
 // 'light' | 'dark' | 'system' -> 'light' | 'dark', following prefers-color-scheme live for system.
+// Subscribes regardless of theme and reads matchMedia at render, so switching to system is never stale.
+const DARK_Q = '(prefers-color-scheme: dark)'
+function subscribeDark(cb) {
+  const mq = window.matchMedia(DARK_Q)
+  mq.addEventListener('change', cb)
+  return () => mq.removeEventListener('change', cb)
+}
+const darkNow = () => window.matchMedia(DARK_Q).matches
+
 export function useResolvedTheme(theme) {
-  const query = () => window.matchMedia('(prefers-color-scheme: dark)')
-  const [systemDark, setSystemDark] = useState(() => query().matches)
-  useEffect(() => {
-    if (theme !== 'system') return undefined
-    const mq = query()
-    const on = () => setSystemDark(mq.matches)
-    on()
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [theme])
+  const systemDark = useSyncExternalStore(subscribeDark, darkNow)
   return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
 }
