@@ -93,7 +93,7 @@ export default function Onboarding({ onFinish, onSkip }) {
     const patch = { goals, tracks: rustOnly ? [rust, cpp] : [cpp, rust] }
     update(patch)
     saveSettings(store(), { ...settings, ...patch })   // written now: a fresh start reloads the page right after
-    onFinish({ land: g.land, fresh: cleared, reload: !!choiceDone?.changed?.length })
+    onFinish({ land: g.land, fresh: cleared, reload: !!choiceDone?.changed?.length, adopted: choiceDone?.values })
   }
 
   const canNext = step !== 0 || goals.length > 0
@@ -101,7 +101,7 @@ export default function Onboarding({ onFinish, onSkip }) {
     <div className="fnd st ob" data-theme={theme} role="dialog" aria-modal="true" aria-label="Set up">
       <div className="st-hdr">
         <span className="st-grow" />
-        <button className="btn ghost sm" onClick={() => onSkip({ fresh: cleared })}>Skip for now</button>
+        <button className="btn ghost sm" onClick={() => onSkip({ fresh: cleared, reload: !!choiceDone?.changed?.length, adopted: choiceDone?.values })}>Skip for now</button>
       </div>
       <div className="st-view">
         <div className="ob-hero">

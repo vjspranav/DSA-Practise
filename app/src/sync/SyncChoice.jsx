@@ -12,7 +12,7 @@ const CHOICES = [
 ]
 
 // Both this browser and the signed-in account hold progress. `local` and `remote` are summaries (summarizeLocal);
-// `client` is the sync client. Doing a choice first downloads the backup it promises, then calls onDone({ choice, changed }),
+// `client` is the sync client. Doing a choice first downloads the backup it promises, then calls onDone({ choice, changed, values }),
 // where `changed` lists the local keys the choice rewrote (the caller reloads when there are any).
 export default function SyncChoice({ local, remote, client, onDone }) {
   const [choice, setChoice] = useState('merge')
@@ -24,7 +24,7 @@ export default function SyncChoice({ local, remote, client, onDone }) {
   async function run() {
     setBusy(true); setError('')
     try {
-      let changed = []
+      let changed = [], values = {}
       if (choice === 'merge') {
         const st = await client.pullMergePush()
         if (st.state === 'offline' || st.state === 'error') throw new Error(st.message || 'Could not reach your account.')
@@ -32,6 +32,7 @@ export default function SyncChoice({ local, remote, client, onDone }) {
       } else if (choice === 'account') {
         if (!exportProgress()) throw new Error("Couldn't save a backup, so nothing was replaced.")
         changed = client.adoptRemote((await api.getSync()).keys || {})
+        values = changed.values || {}
       } else {
         const keys = (await api.getSync()).keys || {}
         const values = Object.fromEntries(Object.entries(keys).map(([k, r]) => [k, r.value]))

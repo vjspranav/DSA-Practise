@@ -81,9 +81,21 @@ function AppInner() {
       setOnboarding(false)
     } else if (read(ONBOARDED_KEY) === null) setOnboarding(true)
   }, [sync.phase, sync.user])
-  function finishOnboarding({ land, fresh, reload } = {}) {
+  function finishOnboarding({ land, fresh, reload, adopted } = {}) {
     write(ONBOARDED_KEY, '1')
-    if (land) {
+    const applyAdopted = () => {
+      for (const [k, v] of Object.entries(adopted || {})) {
+        try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* blocked */ }
+      }
+    }
+    if (land && reload && !fresh) {
+      // Store setters could save the in-memory (pre-adopt) progress over the account's; write the landing keys directly.
+      write(MODE_KEY, land.mode)
+      if (land.mode !== 'problems') {
+        write(TRACK_KEY, land.track)
+        if (land.track === 'cpp') write(PATH_KEY, land.path)
+      }
+    } else if (land) {
       switchMode(land.mode)
       if (land.mode !== 'problems') {
         switchTrack(land.track)
@@ -98,6 +110,7 @@ function AppInner() {
     }
     if (reload) {
       // The account's progress was written to storage; the stores hold the old values in memory, so start over from storage.
+      applyAdopted()
       location.reload()
       return
     }
@@ -123,7 +136,7 @@ function AppInner() {
   return (
     <>
       {shell}
-      {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={opts => finishOnboarding({ fresh: opts?.fresh })} />}
+      {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={opts => finishOnboarding({ fresh: opts?.fresh, reload: opts?.reload, adopted: opts?.adopted })} />}
       {settingsAt && !onboarding && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
     </>
   )

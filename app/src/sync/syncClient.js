@@ -133,21 +133,25 @@ export function createSyncClient({ api, storage, now = Date.now, deviceId, keys 
 
   // "Use my account": this browser's synced values become the account's. Settings stay when the account has none.
   function adoptRemote(remote) {
-    const meta = readMeta(), changed = []
+    const meta = readMeta(), changed = [], values = {}
     for (const k of keys) {
       const r = remote[k]
       if (r?.value != null) {
+        values[k] = JSON.stringify(r.value)
         if (canon(readLocal(k)) !== canon(r.value)) changed.push(k)
         writeLocal(k, r.value)
         const h = hashOf(r.value)
         meta[k] = { at: r.at ?? 0, rev: r.rev ?? 0, hash: h, cur: h }
       } else if (k !== 'dsa-settings') {
         if (storage.getItem(k) != null) changed.push(k)
+        values[k] = null
         try { storage.removeItem(k) } catch { /* blocked */ }
         delete meta[k]
       }
     }
     writeMeta(meta)
+    // `values` (key -> stored string, null = removed) rides along unenumerably so callers can re-apply it.
+    Object.defineProperty(changed, 'values', { value: values })
     return changed
   }
 

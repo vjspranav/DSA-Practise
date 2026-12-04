@@ -82,6 +82,8 @@ const obCard = label => ev(`[...document.querySelectorAll('.fnd.ob .ob-gc')].fin
 const obBtn = label => ev(`[...document.querySelectorAll('.fnd.ob button')].find(b => b.textContent.includes(${JSON.stringify(label)}) && !b.disabled)?.click()`).then(() => sleep(450))
 const obPick = label => ev(`[...document.querySelectorAll('.fnd.ob [role=radio]')].find(b => b.textContent.includes(${JSON.stringify(label)}))?.click()`).then(() => sleep(300))
 const dlDir = mkdtempSync(join(tmpdir(), 'sh-dl-'))
+let dlDone = 0
+ws.addEventListener('message', e => { try { const m = JSON.parse(e.data); if (m.method === 'Browser.downloadProgress' && m.params?.state === 'completed') dlDone++ } catch { /* not json */ } })
 await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true })
 const REVISE_50 = { lessons: Object.fromEntries(REVISE.slice(0, 50).map(l => [l.id, { passedAt: 1700000000000 }])), last: REVISE[50].id, open: {} }
 
@@ -526,7 +528,8 @@ const toStep4 = async () => {
   await waitFor(`/Keep your progress with you/.test(document.querySelector('.fnd.ob .ob-body h2')?.textContent ?? '')`, 5000)
   await sleep(1200)
 }
-const nFiles = () => readdirSync(dlDir).length
+// every backup has the same daily filename and Chrome overwrites it, so count completed downloads from CDP events instead of files
+const nFiles = () => dlDone
 {
   // both sides have progress, Use my account
   resetFake(USER({ onboarded: false }), { 'dsa-foundations': les(R[1]) })
