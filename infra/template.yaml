@@ -68,6 +68,9 @@ Resources:
         Format: esm
         Target: es2022
         Sourcemap: false
+        Platform: node
+        External:
+          - '@aws-sdk/*'
         OutExtension:
           - .js=.mjs
         EntryPoints:
