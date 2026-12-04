@@ -22,8 +22,17 @@ export function buildBackup() {
   return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data }
 }
 
-export function exportProgress() {
-  const backup = buildBackup()
+export function exportProgress() { return downloadBackup(buildBackup()) }
+
+// A backup file of values that are not in this browser (the account's copy), same format as an export.
+// `values` is { [storageKey]: parsed JSON }.
+export function buildBackupFrom(values) {
+  const data = {}
+  for (const [k, v] of Object.entries(values)) if (isBackupKey(k) && v != null) data[k] = JSON.stringify(v)
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data }
+}
+
+export function downloadBackup(backup) {
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

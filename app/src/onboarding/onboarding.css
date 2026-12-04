@@ -75,3 +75,13 @@
   .fnd.ob .ob-steps .st-mi b { display: none; }
   .fnd.ob .ob-steps .st-mi.on b { display: inline; }
 }
+
+.fnd.ob .ob-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.fnd.ob .ob-signbtn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 500; color: var(--text); text-decoration: none; transition: background .2s; }
+.fnd.ob .ob-signbtn:hover { background: var(--card2); }
+.fnd.ob .ob-signbtn svg { width: 20px; height: 20px; fill: currentColor; }
+.fnd.ob .ob-signed { margin-bottom: 4px; }
+.fnd.ob .ob-signs + .ob-lead { margin-top: 12px; }
+.fnd.ob .ob-note.warn .ms { color: var(--bad); }
+.fnd.ob .ms.spin { animation: acct-spin 1.1s linear infinite; }
+@media (max-width: 720px) { .fnd.ob .ob-signs { grid-template-columns: 1fr; } }

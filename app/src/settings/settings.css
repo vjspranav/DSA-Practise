@@ -77,3 +77,21 @@
   .fnd.st .st-mi { width: auto; white-space: nowrap; padding: 8px 12px; }
   .fnd.st .st-signs { grid-template-columns: 1fr; }
 }
+
+.fnd.st .st-avatar { overflow: hidden; }
+.fnd.st .st-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fnd.st .st-signbtn { gap: 10px; }
+.fnd.st .st-signbtn svg { width: 20px; height: 20px; fill: currentColor; }
+.fnd.st .st-grow { flex: 1 1 200px; min-width: 0; }
+.fnd.st .st-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--card2); font-size: 12.5px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.fnd.st .st-chip .ms { font-size: 16px; }
+.fnd.st .st-chip.ok { background: var(--ok-c); color: var(--ok); }
+.fnd.st .st-chip.bad { background: var(--bad-c); color: var(--bad); }
+.fnd.st .st-chip.busy { background: var(--pri-c); color: var(--on-pri-c); }
+.fnd.st .st-note.warn .ms { color: var(--bad); }
+.fnd.st .st-dev { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.fnd.st .st-dev:first-of-type { border-top: 0; }
+.fnd.st .st-dev .ms { color: var(--sub); }
+.fnd.st .ms.spin { animation: acct-spin 1.1s linear infinite; }
+.fnd.st .btn.danger { color: var(--bad); border: 1px solid var(--line); background: var(--card); }
+.fnd.st a.btn { text-decoration: none; }

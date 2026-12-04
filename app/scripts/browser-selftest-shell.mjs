@@ -2,12 +2,14 @@
 // Browser self-test for the drawer track row and its grouped menu, headless Chrome over CDP.
 // Usage: node scripts/browser-selftest-shell.mjs
 // Uses the dev server already on :5173 when there is one, otherwise starts its own on :5197.
+// Also: accounts and sync against a fake of the real API (CDP Fetch interception; a second dev server on :5198 built with VITE_API_URL=/fakeapi).
 // Cases: onboarding (first visit, skip, multi pick, single pick, found progress, start fresh, reload), existing user, menu switches, rust, hidden track, problems, hover is not selection, keyboard and outside click.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { STAGES } from '../src/data/cpp-learn/index.js'
+import { createFakeApi } from './lib/fake-api.mjs'
 import { LESSONS as REVISE } from '../src/data/foundations/index.js'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -16,11 +18,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 const failures = []
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${ok || !detail ? '' : '\n      ' + detail}`); if (!ok) failures.push(name) }
 
-let BASE = 'http://localhost:5173', vite = null
+let BASE = 'http://localhost:5173', vite = null, vite2 = null
 try { await fetch(BASE) } catch { BASE = 'http://localhost:5197'; vite = spawn('npx', ['vite', '--port', '5197', '--strictPort'], { stdio: 'ignore' }); await sleep(4000) }
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${DBG}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'sh-chrome-'))}`,
   '--no-first-run', '--window-size=1440,900', 'about:blank'], { stdio: 'ignore' })
-const stop = code => { vite?.kill(); chrome.kill(); process.exit(code) }
+const stop = code => { vite?.kill(); vite2?.kill(); chrome.kill(); process.exit(code) }
 
 let page
 for (let i = 0; i < 20 && !page; i++) {
@@ -33,7 +35,9 @@ await new Promise(r => (ws.onopen = r))
 let nid = 0
 const send = (method, params = {}) => new Promise(resolve => {
   const mine = ++nid
-  const on = e => { const m = JSON.parse(e.data); if (m.id === mine) { ws.removeEventListener('message', on); resolve(m.result) } }
+  const on = e => { const m = JSON.parse(e.data); if (m.id === mine) { clearTimeout(t); ws.removeEventListener('message', on); resolve(m.result) } }
+  // A page that reloads mid-call never answers; give up on that call instead of hanging the run.
+  const t = setTimeout(() => { ws.removeEventListener('message', on); resolve(undefined) }, 10000)
   ws.addEventListener('message', on)
   ws.send(JSON.stringify({ id: mine, method, params }))
 })
@@ -417,6 +421,184 @@ check('Cmd+Enter works again after Settings closes (control)', await waitFor(`($
 // ---- problems ----
 await openWith({ 'dsa-mode': 'problems' })
 check('problems: there is no track row', await ev(`!document.querySelector('.trkwrap') && !!document.querySelector('.drawer')`))
+
+check('signed out build: no account row without VITE_API_URL', await ev(`!document.querySelector('.acct')`))
+
+// ---- accounts and sync (fake API) ----
+const R = REVISE.map(l => l.id)
+const at0 = 1700000000000
+const les = (...ids) => ({ lessons: Object.fromEntries(ids.map(id => [id, { passedAt: at0, at: at0 }])), open: {} })
+const USER = (over = {}) => ({ id: 'u1', name: 'Ada', avatar: null, providers: ['github'], onboarded: true, ...over })
+const fake = createFakeApi('/fakeapi')
+await fake.attach(send, ws)
+const FS = fake.state
+const resetFake = (user, keys = {}) => { FS.user = user; FS.keys = Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, { value: v, rev: 1, at: Date.now() }])); FS.log = []; FS.devices = user ? [{ id: 'dx', label: 'Safari on iOS', lastSeen: Date.now() - 120000 }] : []; FS.requests = [] }
+vite2 = spawn('npx', ['vite', '--port', '5198', '--strictPort'], { stdio: 'ignore', env: { ...process.env, VITE_API_URL: '/fakeapi' } })
+await sleep(4500)
+const ACCT = 'http://localhost:5198'
+const acctOpen = async (entries, wait = '.drawer') => {
+  // The blank page used for seeding runs the app against the old storage; keep it from touching the fake's account.
+  const who = FS.user; FS.user = null
+  await nav(`${ACCT}/?blank`)
+  FS.user = who
+  await ev(`localStorage.clear(); sessionStorage.clear(); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
+  await nav(`${ACCT}/`)
+  await waitFor(`!!document.querySelector(${JSON.stringify(wait)})`, 15000)
+}
+const lsJson = async k => JSON.parse((await store(k)) ?? 'null')
+const ONB = { 'dsa-onboarded': '1' }
+const sleepLog = () => FS.log.map(l => `${l.method} ${l.path.split('?')[0]}`)
+
+// signed out: an account row that says Sign in, one GET /me and nothing else
+resetFake(null)
+await acctOpen({ ...ONB, 'dsa-foundations': les(R[0]) })
+FS.log = []; await ev(`location.reload()`)   // the blank page used for seeding also asked; count a clean load
+await sleep(1500)
+await waitFor(`!!document.querySelector('.acct')`, 8000)
+await sleep(1500)
+check('signed out: the drawer shows a Sign in row', await ev(`document.querySelector('.acct')?.textContent.includes('Sign in') ?? false`))
+check('signed out: the only call is GET /me (401 is signed out, no sync)', JSON.stringify(sleepLog()) === JSON.stringify(['GET /me']), JSON.stringify(sleepLog()))
+await click('.acct'); await sleep(500)
+check('signed out: the row opens Settings on Sync & data', await ev(`document.querySelector('.st-nav .st-mi.on')?.textContent.includes('Sync') ?? false`))
+check('signed out: sign-in links go to /auth/<provider>/start?return=', await ev(`[...document.querySelectorAll('.st-signbtn')].map(a => a.getAttribute('href')).join('|')`) === '/fakeapi/auth/github/start?return=%2F%3Fsettings%3Dsync|/fakeapi/auth/google/start?return=%2F%3Fsettings%3Dsync')
+
+// signed in, both sides differ: load merges, the page reloads from storage, nothing stale is written back
+resetFake(USER(), { 'dsa-foundations': les(R[1]) })
+await acctOpen({ ...ONB, 'dsa-foundations': les(R[0]) })
+check('load: the merged progress reaches storage', await waitFor(`(() => { try { const l = JSON.parse(localStorage.getItem('dsa-foundations')).lessons; return !!l['${R[0]}'] && !!l['${R[1]}'] } catch { return false } })()`, 15000))
+await waitFor(`/Revise.*2 of/.test(document.querySelector('.trkwrap .tr')?.textContent ?? '')`, 15000)
+check('load: the app was reloaded and shows the merged count', /Revise.*2 of/.test(await rowText() ?? ''), String(await rowText()))
+await sleep(4500)
+const after = await lsJson('dsa-foundations')
+check('load: storage still holds both lessons a few seconds later (no stale write-back)', !!after?.lessons?.[R[0]] && !!after?.lessons?.[R[1]])
+check('load: the account got the local-only lesson', !!FS.keys['dsa-foundations']?.value?.lessons?.[R[0]] && !!FS.keys['dsa-foundations']?.value?.lessons?.[R[1]])
+check('signed in: the row shows the name and Synced', await ev(`/Ada/.test(document.querySelector('.acct')?.textContent ?? '') && /Synced/.test(document.querySelector('.acct')?.textContent ?? '')`), await ev(`document.querySelector('.acct')?.textContent`))
+
+// another device changes a key; coming back to the tab pulls it and reloads
+await ev(`sessionStorage.removeItem('dsa-sync-reload'); window.__m = 1; 0`)
+FS.keys['dsa-rust'] = { value: les('rs-x'), rev: 1, at: Date.now() }
+await ev(`document.dispatchEvent(new Event('visibilitychange')); 0`)
+check('visible: a changed key is pulled into storage', await waitFor(`!!localStorage.getItem('dsa-rust')`, 10000))
+await sleep(1500)
+check('visible: the page reloaded so the stores re-read', (await ev(`window.__m`)) === undefined || (await ev(`window.__m`)) === null)
+
+// local change: pushed after the 3 s wait
+FS.log = []
+const t0 = Date.now()
+await ev(`localStorage.setItem('dsa-status', JSON.stringify({ p1: { v: 'complete', at: Date.now() } })); window.dispatchEvent(new Event('dsa-storage')); 0`)
+const pushed = await (async () => { const end = Date.now() + 9000; while (Date.now() < end) { if (FS.log.some(l => l.method === 'PUT')) return true; await sleep(200) } return false })()
+check('local change: pushed to the account after a wait of about 3 s', pushed && Date.now() - t0 >= 2800 && !!FS.keys['dsa-status'], `${Date.now() - t0}ms`)
+check('local change: only changed keys are sent', JSON.stringify(Object.keys(FS.log.find(l => l.method === 'PUT')?.body?.changes ?? {})) === '["dsa-status"]', JSON.stringify(FS.log.find(l => l.method === 'PUT')?.body?.changes && Object.keys(FS.log.find(l => l.method === 'PUT').body.changes)))
+
+// Settings: account, devices, sign out
+await click('.acct'); await sleep(500)
+check('settings: account card shows the name, provider and devices list', await ev(`(t => /Ada/.test(t) && /Signed in with GitHub/.test(t) && /Safari on iOS/.test(t))(document.querySelector('.st-pane')?.textContent ?? '')`))
+check('settings: link Google is offered, GitHub is not', await ev(`(t => /Link Google/.test(t) && !/Link GitHub/.test(t))(document.querySelector('.st-pane')?.textContent ?? '')`))
+await ev(`[...document.querySelectorAll('.st-pane button')].find(b => b.textContent.trim() === 'Sign out')?.click()`); await sleep(1200)
+check('sign out: POST /auth/signout, the pane shows Not signed in', FS.log.some(l => l.method === 'POST' && l.path === '/auth/signout') && await ev(`/Not signed in/.test(document.querySelector('.st-pane')?.textContent ?? '')`))
+check('sign out: progress stays in this browser', !!(await lsJson('dsa-foundations'))?.lessons?.[R[0]])
+
+// delete cloud data needs a confirmation
+resetFake(USER(), { 'dsa-foundations': les(R[1]) })
+await acctOpen({ ...ONB, 'dsa-foundations': les(R[1]) })
+await waitFor(`!!document.querySelector('.acct')`, 8000); await click('.acct'); await sleep(600)
+await ev(`[...document.querySelectorAll('.st-pane button')].find(b => b.textContent.includes('Delete cloud data'))?.click()`); await sleep(300)
+check('delete: first click only asks (nothing deleted yet)', !FS.log.some(l => l.method === 'DELETE') && await ev(`/Delete for good/.test(document.querySelector('.st-pane')?.textContent ?? '')`))
+await ev(`[...document.querySelectorAll('.st-pane button')].find(b => b.textContent.includes('Delete for good'))?.click()`); await sleep(1000)
+check('delete: DELETE /me, then signed out and local progress kept', FS.log.some(l => l.method === 'DELETE' && l.path === '/me') && await ev(`/Not signed in/.test(document.querySelector('.st-pane')?.textContent ?? '')`) && !!(await lsJson('dsa-foundations')))
+
+// request box against the API
+await click('.st-mi:nth-child(1)'); await sleep(500)
+await ev(`(() => { const t = document.querySelector('#st-reqt'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Go for beginners'); t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+await sleep(200); await ev(`[...document.querySelectorAll('.st-req button')].find(b => b.textContent.includes('Send request'))?.click()`); await sleep(800)
+check('request box: POST /requests reaches the API and says sent', FS.requests.length === 1 && FS.requests[0].text === 'Go for beginners' && await ev(`/Request sent/.test(document.querySelector('.st-req')?.textContent ?? '')`))
+
+// ---- onboarding step 4 with an account ----
+const toStep4 = async () => {
+  await waitFor(`!!document.querySelector('.fnd.ob')`, 15000); await sleep(400)
+  await obCard('Solve problems'); await obBtn('Next'); await obBtn('Next')
+  await waitFor(`/Keep your progress with you/.test(document.querySelector('.fnd.ob .ob-body h2')?.textContent ?? '')`, 5000)
+  await sleep(1200)
+}
+const nFiles = () => readdirSync(dlDir).length
+{
+  // both sides have progress, Use my account
+  resetFake(USER({ onboarded: false }), { 'dsa-foundations': les(R[1]) })
+  await acctOpen({ 'dsa-foundations': les(R[0]) }, '.fnd.ob')
+  await toStep4()
+  const t = await obText()
+  check('onboarding both: shows the browser, the account and the three choices', /On this browser/.test(t) && /In your account/.test(t) && /Keep both/.test(t) && /Use my account/.test(t) && /Use this browser/.test(t) && !/Start fresh/.test(t), t.slice(0, 200))
+  check('onboarding both: Finish waits for a choice', await ev(`[...document.querySelectorAll('.fnd.ob .ob-nav .btn')].find(b => b.textContent.includes('Finish'))?.disabled === true`))
+  check('onboarding both: nothing synced before the choice', !FS.log.some(l => l.method === 'PUT'))
+  const f0 = nFiles()
+  await obPick('Use my account'); await click('[data-testid=syncchoice-go]'); await sleep(1200)
+  check('onboarding both: use my account downloads a backup first', nFiles() === f0 + 1, `${f0} -> ${nFiles()}`)
+  const l = (await lsJson('dsa-foundations'))?.lessons ?? {}
+  check('onboarding both: this browser now holds only the account progress', !!l[R[1]] && !l[R[0]])
+  await obBtn('Finish'); await sleep(2500)
+  check('onboarding both: finishing keeps the account progress and records onboarded', (await store('dsa-onboarded')) === '1' && FS.user.onboarded === true && Object.keys((await lsJson('dsa-foundations'))?.lessons ?? {}).join() === R[1], `${await store('dsa-onboarded')} ${FS.user.onboarded}`)
+}
+{
+  // both sides, Use this browser: asks first, downloads the account's backup, overwrites the account
+  resetFake(USER({ onboarded: false }), { 'dsa-foundations': les(R[1]) })
+  await acctOpen({ 'dsa-foundations': les(R[0]) }, '.fnd.ob')
+  await toStep4()
+  const f0 = nFiles()
+  await obPick('Use this browser'); await click('[data-testid=syncchoice-go]'); await sleep(500)
+  check('onboarding browser: asks for confirmation, changes nothing yet', /This replaces the progress saved in your account/.test(await obText()) && !FS.log.some(l => l.method === 'PUT') && nFiles() === f0)
+  await ev(`window.__blobs = []; const o = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__blobs.push(b.size); return o(b) }; 0`)   // same-name downloads can be merged by Chrome, so watch the blob instead
+  await click('[data-testid=syncchoice-go]'); await sleep(3500)
+  check('onboarding browser: the account backup was downloaded and the account now matches this browser', (await ev(`window.__blobs.length`)) === 1 && !!FS.keys['dsa-foundations'].value.lessons[R[0]] && !FS.keys['dsa-foundations'].value.lessons[R[1]], `files ${f0}->${nFiles()} keys ${JSON.stringify(Object.keys(FS.keys['dsa-foundations'].value.lessons))}`)
+}
+{
+  // both sides, Keep both
+  resetFake(USER({ onboarded: false }), { 'dsa-foundations': les(R[1]) })
+  await acctOpen({ 'dsa-foundations': les(R[0]) }, '.fnd.ob')
+  await toStep4()
+  await click('[data-testid=syncchoice-go]'); await sleep(1500)
+  const l = (await lsJson('dsa-foundations'))?.lessons ?? {}
+  check('onboarding merge: Keep both merges into this browser and the account', !!l[R[0]] && !!l[R[1]] && !!FS.keys['dsa-foundations'].value.lessons[R[0]] && !!FS.keys['dsa-foundations'].value.lessons[R[1]])
+}
+{
+  // only the account has progress
+  resetFake(USER({ onboarded: false }), { 'dsa-foundations': les(R[1], R[2]) })
+  await acctOpen({}, '.fnd.ob')
+  await toStep4()
+  check('onboarding account only: Welcome back', /Welcome back/.test(await obText()))
+  await obBtn('Finish')
+  check('onboarding account only: the account progress is loaded after finishing', await waitFor(`!!localStorage.getItem('dsa-foundations')`, 12000))
+  await sleep(2500)
+  check('onboarding account only: both account lessons are in this browser', Object.keys((await lsJson('dsa-foundations'))?.lessons ?? {}).length === 2)
+}
+{
+  // only this browser has progress: Keep it pushes it
+  resetFake(USER({ onboarded: false }), {})
+  await acctOpen({ 'dsa-foundations': les(R[0]) }, '.fnd.ob')
+  await toStep4()
+  const t = await obText()
+  check('onboarding browser only: Keep it / Start fresh, wording for the account', /Add this progress to your account/.test(t) && /Start fresh/.test(t))
+  await obBtn('Finish'); await sleep(2500)
+  check('onboarding browser only: Finish pushes it to the account and marks onboarded', !!FS.keys['dsa-foundations']?.value?.lessons?.[R[0]] && FS.user.onboarded === true)
+}
+{
+  // back from the sign-in redirect lands on step 4
+  resetFake(USER({ onboarded: false }), {})
+  { const who = FS.user; FS.user = null; await nav(`${ACCT}/?blank`); FS.user = who }
+  await ev(`localStorage.clear(); sessionStorage.setItem('dsa-onboard-draft', JSON.stringify({ goals: ['rust'], start: 'rust' })); 0`)
+  await nav(`${ACCT}/?onboard=1`)
+  await waitFor(`!!document.querySelector('.fnd.ob')`, 15000); await sleep(1000)
+  check('onboarding resume: ?onboard=1 lands on step 4, signed in, answers kept', /Keep your progress with you/.test(await obHead()) && /Signed in as Ada/.test(await obText()) && !(await ev(`location.search`)))
+  // signed out view of step 4
+  resetFake(null)
+  await nav(`${ACCT}/?blank`); await ev(`localStorage.clear(); 0`)
+  await nav(`${ACCT}/`); await waitFor(`!!document.querySelector('.fnd.ob')`, 15000)
+  await toStep4().catch(() => {})
+  check('onboarding signed out: step 4 offers GitHub and Google', await ev(`[...document.querySelectorAll('.fnd.ob .ob-signbtn')].map(a => a.getAttribute('href')).join('|')`) === '/fakeapi/auth/github/start?return=%2F%3Fonboard%3D1|/fakeapi/auth/google/start?return=%2F%3Fonboard%3D1')
+  // returning user on a new device: the account is onboarded, no onboarding page
+  resetFake(USER({ onboarded: true }), { 'dsa-foundations': les(R[1]) })
+  await acctOpen({}, '.drawer'); await sleep(2500)
+  check('new device, onboarded account: no onboarding page, progress pulled', await ev(`!document.querySelector('.fnd.ob')`) && !!(await lsJson('dsa-foundations')) && (await store('dsa-onboarded')) === '1')
+}
 
 console.log(failures.length ? `\n${failures.length} check(s) failed` : '\nAll shell browser checks passed')
 stop(failures.length ? 1 : 0)

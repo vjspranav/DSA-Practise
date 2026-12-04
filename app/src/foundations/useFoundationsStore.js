@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { notifyStorage } from '../sync/notify'
 import { STAGES, LESSONS } from '../data/foundations'
 import { useSettings, useResolvedTheme } from '../settings/useSettings'
 import { blankRec, enteringRedo, withCode, withMiss, withPass } from '../workbench/progress'
@@ -33,7 +34,7 @@ export function useFoundationsStore() {
   const theme = useResolvedTheme(settings.theme)
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); notifyStorage() } catch { /* storage full or blocked */ }
   }, [state])
 
   const rec = useCallback(id => ({ ...blankRec(), ...state.lessons[id] }), [state.lessons])

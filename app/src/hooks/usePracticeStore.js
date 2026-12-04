@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react'
 import { PROBLEMS } from '../data/problems'
 import { entryValue } from '../sync/merge'
 import { now } from '../foundations/time'
+import { notifyStorage } from '../sync/notify'
 
 const CODE_KEY   = 'dsa-code'
 const STATUS_KEY = 'dsa-status'
@@ -33,6 +34,7 @@ export function usePracticeStore() {
     clearTimeout(debounceRef.current[problemId])
     debounceRef.current[problemId] = setTimeout(() => {
       localStorage.setItem(CODE_KEY, JSON.stringify(codeMapRef.current))
+      notifyStorage()
     }, 500)
   }, [])
 
@@ -44,6 +46,7 @@ export function usePracticeStore() {
     setStatusMap(prev => {
       const next = { ...prev, [problemId]: { v: newStatus, at: now() } }
       localStorage.setItem(STATUS_KEY, JSON.stringify(next))
+      notifyStorage()
       return next
     })
   }, [])

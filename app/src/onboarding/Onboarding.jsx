@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSettings, useResolvedTheme } from '../settings/useSettings'
 import { saveSettings } from '../settings/settings'
 import { exportProgress } from '../workbench/backup'
-import { summarizeLocal, suggest, PROGRESS_KEYS } from './summary'
+import { summarizeLocal, suggest, storageFromKeys, PROGRESS_KEYS } from './summary'
+import { useSync } from '../sync/useSync'
+import { api } from '../sync/api'
+import { BOOT } from '../sync/boot'
 import { GOALS, PROBLEMS_TOTAL, STEP_NAMES, StepGoals, StepStart, StepEditor, StepSync } from './steps'
 import '../workbench/workbench.css'
 import '../settings/settings.css'
@@ -14,14 +17,22 @@ const store = () => { try { return window.localStorage } catch { return { getIte
 // First-run page over the shell (the shell stays mounted and inert). onFinish({ land, fresh }) lands the chosen track;
 // onSkip() just closes. Choices that are settings write dsa-settings; "Start fresh" clears the synced progress keys
 // (never dsa-settings) after downloading a backup.
+const DRAFT_KEY = 'dsa-onboard-draft'
+const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY)) ?? {} } catch { return {} } }
+
 export default function Onboarding({ onFinish, onSkip }) {
   const [settings, update] = useSettings()
   const theme = useResolvedTheme(settings.theme)
   const summary = useMemo(() => summarizeLocal(store(), { problemsTotal: PROBLEMS_TOTAL }), [])
   const suggestion = useMemo(() => suggest(summary), [summary])
-  const [step, setStep] = useState(0)
-  const [goals, setGoals] = useState([])
-  const [start, setStart] = useState(null)
+  const sync = useSync()
+  // Coming back from the sign-in redirect: land on the last step with the earlier answers.
+  const [draft] = useState(() => (BOOT.onboard ? readDraft() : {}))
+  const [step, setStep] = useState(BOOT.onboard ? 3 : 0)
+  const [goals, setGoals] = useState(Array.isArray(draft.goals) ? draft.goals : [])
+  const [start, setStart] = useState(draft.start ?? null)
+  const [choiceDone, setChoiceDone] = useState(null)   // { choice, changed } once SyncChoice has run
+  const [remote, setRemote] = useState({ phase: 'idle', summary: null })
   const [choice, setChoice] = useState('keep')
   const [cleared, setCleared] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -36,6 +47,19 @@ export default function Onboarding({ onFinish, onSkip }) {
   useEffect(() => { head.current?.focus() }, [])
   const opener = useRef(document.activeElement)
   useEffect(() => () => setTimeout(() => { const o = opener.current; if (o?.isConnected) o.focus() }, 0), [])
+
+  // Step 4 with an account: look at what the account holds, to pick the branch.
+  const signedIn = !!sync.user
+  useEffect(() => {
+    if (step !== 3 || !signedIn) return
+    let live = true
+    setRemote({ phase: 'loading', summary: null })
+    api.getSync().then(r => { if (live) setRemote({ phase: 'ready', summary: summarizeLocal(storageFromKeys(r.keys || {}), { problemsTotal: PROBLEMS_TOTAL }) }) })
+      .catch(() => { if (live) setRemote({ phase: 'error', summary: null }) })
+    return () => { live = false }
+  }, [step, signedIn])
+  const bothHave = signedIn && summary.has && remote.phase === 'ready' && remote.summary.has
+  const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goals, start })) } catch { /* blocked */ } }
 
   const toggle = k => setGoals(g => (g.includes(k) ? g.filter(x => x !== k) : [...g, k]))
   const useSuggestion = () => {
@@ -69,7 +93,7 @@ export default function Onboarding({ onFinish, onSkip }) {
     const patch = { goals, tracks: rustOnly ? [rust, cpp] : [cpp, rust] }
     update(patch)
     saveSettings(store(), { ...settings, ...patch })   // written now: a fresh start reloads the page right after
-    onFinish({ land: g.land, fresh: cleared })
+    onFinish({ land: g.land, fresh: cleared, reload: !!choiceDone?.changed?.length })
   }
 
   const canNext = step !== 0 || goals.length > 0
@@ -98,11 +122,12 @@ export default function Onboarding({ onFinish, onSkip }) {
               {step === 0 && <StepGoals goals={goals} onToggle={toggle} summary={summary} suggestion={suggestion} onUseSuggestion={useSuggestion} sendGoals={goals} />}
               {step === 1 && <StepStart picks={picks} start={startK} onPick={setStart} hasOther={goals.includes('other')} suggestRevise={summary.has} />}
               {step === 2 && <StepEditor />}
-              {step === 3 && <StepSync summary={summary} choice={choice} onChoice={setChoice} cleared={cleared} failed={failed} onConfirmFresh={confirmFresh} />}
+              {step === 3 && <StepSync summary={summary} choice={choice} onChoice={setChoice} cleared={cleared} failed={failed} onConfirmFresh={confirmFresh}
+                sync={sync} remote={remote} onChoiceDone={setChoiceDone} onBeforeSignIn={saveDraft} />}
             </div>
             <div className="ob-nav">
               <button className="btn ghost" onClick={() => go(-1)} style={{ visibility: step ? 'visible' : 'hidden' }}>Back</button>
-              <button className="btn fill" disabled={!canNext || (last && choice === 'fresh' && !cleared)} onClick={() => (last ? finish() : go(1))}>{last ? 'Finish' : 'Next'}</button>
+              <button className="btn fill" disabled={!canNext || (last && choice === 'fresh' && !cleared) || (last && bothHave && !choiceDone)} onClick={() => (last ? finish() : go(1))}>{last ? 'Finish' : 'Next'}</button>
             </div>
           </div>
         </div>

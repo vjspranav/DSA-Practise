@@ -10,6 +10,8 @@ import { onOpenSettings } from './settings/nav'
 import SettingsPage from './settings/SettingsPage'
 import Onboarding from './onboarding/Onboarding'
 import { PROGRESS_KEYS } from './onboarding/summary'
+import { SyncProvider, useSync, hasAccountHint } from './sync/useSync'
+import { BOOT } from './sync/boot'
 
 const MODE_KEY = 'dsa-mode'
 const TRACK_KEY = 'dsa-track'
@@ -34,7 +36,7 @@ function initialPath() {
 }
 
 export default function App() {
-  return <SettingsProvider><AppInner /></SettingsProvider>
+  return <SettingsProvider><SyncProvider><AppInner /></SyncProvider></SettingsProvider>
 }
 
 function AppInner() {
@@ -65,12 +67,21 @@ function AppInner() {
   }
 
   // Settings is a full page over the shell, which stays mounted so Done returns to the same lesson.
-  const [settingsAt, setSettingsAt] = useState(null)
+  const [settingsAt, setSettingsAt] = useState(() => (BOOT.settings && ['learning', 'editor', 'sync'].includes(BOOT.settings) ? BOOT.settings : null))
+  const sync = useSync()
   useEffect(() => onOpenSettings(setSettingsAt), [])
   const closeSettings = useCallback(() => setSettingsAt(null), [])
   // First run (no dsa-onboarded): a page over the shell, like Settings. Skip counts as done.
-  const [onboarding, setOnboarding] = useState(() => read(ONBOARDED_KEY) === null)
-  function finishOnboarding({ land, fresh } = {}) {
+  // A browser that signed in before waits for the account to say whether it has onboarded (no flash of the page).
+  const [onboarding, setOnboarding] = useState(() => read(ONBOARDED_KEY) === null && !(hasAccountHint() && !BOOT.onboard))
+  useEffect(() => {
+    if (sync.phase === 'loading') return
+    if (sync.user?.onboarded) {
+      if (read(ONBOARDED_KEY) === null) write(ONBOARDED_KEY, '1')
+      setOnboarding(false)
+    } else if (read(ONBOARDED_KEY) === null) setOnboarding(true)
+  }, [sync.phase, sync.user])
+  function finishOnboarding({ land, fresh, reload } = {}) {
     write(ONBOARDED_KEY, '1')
     if (land) {
       switchMode(land.mode)
@@ -85,7 +96,13 @@ function AppInner() {
       location.reload()
       return
     }
+    if (reload) {
+      // The account's progress was written to storage; the stores hold the old values in memory, so start over from storage.
+      location.reload()
+      return
+    }
     setOnboarding(false)
+    sync.markOnboarded()
   }
   // The shell stays mounted under Settings or onboarding but can't be reached by keyboard, pointer or screen reader.
   const settingsOpen = settingsAt !== null || onboarding

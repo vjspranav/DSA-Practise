@@ -18,6 +18,9 @@ function latestPass(storage) {
   return at
 }
 
+// A read-only storage over a GET /sync result ({ [key]: { value } }), so the account's progress can be summarised like a browser's.
+export const storageFromKeys = keys => ({ getItem: k => (keys?.[k]?.value == null ? null : JSON.stringify(keys[k].value)) })
+
 // problemsTotal: how many problems exist (the caller knows; the problem data is not importable from node).
 export function summarizeLocal(storage, { problemsTotal = 0 } = {}) {
   const p = readProgress(storage)

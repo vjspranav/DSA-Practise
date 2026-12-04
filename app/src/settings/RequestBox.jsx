@@ -1,18 +1,25 @@
 import { useState } from 'react'
-import { sendRequest } from '../sync/api'
+import { api, enabled } from '../sync/api'
 
 // "Tell us what you'd like to learn or practise." Shared by Settings and onboarding. `goals` is sent along as context.
 export default function RequestBox({ goals = [] }) {
   const [text, setText] = useState('')
   const [state, setState] = useState('idle')   // idle | sending | sent | offline | failed
   const [sent, setSent] = useState('')
+  const [why, setWhy] = useState('')
 
   async function send() {
     const t = text.trim()
     if (!t || state === 'sending') return
     setState('sending')
-    const r = await sendRequest(t, goals)
-    if (r.ok) { setSent(t); setState('sent') } else setState(r.reason === 'offline' ? 'offline' : 'failed')
+    if (!enabled) { setState('offline'); return }
+    try {
+      await api.sendRequest(t, goals)
+      setSent(t); setState('sent')
+    } catch (e) {
+      // The server's own sentence is shown for things the person can act on (too long, too many today).
+      if (e.status === 400 || e.status === 429) { setWhy(e.message); setState('failed') } else { setWhy(''); setState('failed') }
+    }
   }
 
   if (state === 'sent') {
@@ -38,7 +45,7 @@ export default function RequestBox({ goals = [] }) {
         <span className="st-sub st-small">Optional. You can carry on without sending.</span>
       </div>
       {state === 'offline' && <p className="st-err" role="alert">Requests need the app's server, which isn't set up yet.</p>}
-      {state === 'failed' && <p className="st-err" role="alert">That didn't go through. Try again in a moment.</p>}
+      {state === 'failed' && <p className="st-err" role="alert">{why || "That didn't go through. Try again in a moment."}</p>}
     </div>
   )
 }

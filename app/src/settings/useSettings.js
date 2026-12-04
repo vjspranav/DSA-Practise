@@ -1,5 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings'
+import { notifyStorage } from '../sync/notify'
 
 const Ctx = createContext([DEFAULT_SETTINGS, () => {}])
 
@@ -11,7 +12,13 @@ export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => loadSettings(storage()))
   const update = useCallback(patch => setSettings(s => ({ ...s, ...patch })), [])
   // The one place settings are saved; also persists the migrated/filled-in values on first load.
-  useEffect(() => { saveSettings(storage(), settings) }, [settings])
+  useEffect(() => { saveSettings(storage(), settings); notifyStorage() }, [settings])
+  // A sync pass wrote dsa-settings from another device: take it, instead of writing the old in-memory copy back.
+  useEffect(() => {
+    const onApplied = e => { if (e.detail?.keys?.includes('dsa-settings')) setSettings(loadSettings(storage())) }
+    window.addEventListener('dsa-sync-applied', onApplied)
+    return () => window.removeEventListener('dsa-sync-applied', onApplied)
+  }, [])
   return createElement(Ctx.Provider, { value: [settings, update] }, children)
 }
 

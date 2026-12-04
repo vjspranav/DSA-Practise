@@ -1,5 +1,6 @@
 import { ART } from './art'
 import { Brand, Group, Item } from '../workbench/DrawerParts'
+import AccountRow from '../workbench/AccountRow'
 import { TrackRow } from '../workbench/TrackMenu'
 
 // The lesson list for a track. `track`/`path`/`onTrackPick` drive the track row under the Foundations | Problems switch
@@ -37,6 +38,7 @@ export default function Drawer({
         })}
       </nav>
       {legend}
+      <AccountRow />
     </aside>
   )
 }

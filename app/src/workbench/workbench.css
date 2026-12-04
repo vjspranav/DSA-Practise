@@ -258,3 +258,23 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd[data-theme=dark] .bk-err { color: #f2b8b5; }
 .fnd .bk-note { color: var(--sub); }
 .fnd .bk-item.theme .ms { vertical-align: middle; margin-right: 12px; }
+
+/* account row at the bottom of the drawer (shown only when the app has a server) */
+.fnd .acct { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; width: 100%; font-size: 13px; text-align: left; flex: none; transition: background .2s, border-radius .2s; }
+.fnd .acct:hover { background: var(--card2); border-radius: 8px; }
+.fnd .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--pri-c); color: var(--on-pri-c); display: grid; place-items: center; font-weight: 600; font-size: 13.5px; flex: none; overflow: hidden; }
+.fnd .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fnd .avatar.out { background: var(--card2); color: var(--sub); }
+.fnd .acct-tx { min-width: 0; }
+.fnd .acct b { font-weight: 500; display: block; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fnd .acct small { color: var(--sub); font-size: 12px; display: flex; align-items: center; gap: 4px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fnd .acct small .ms { font-size: 13px; }
+.fnd .acct-st.ok .ms { color: var(--ok); }
+.fnd .acct-st.warn .ms { color: var(--sub); }
+.fnd .acct-st.bad .ms { color: var(--bad); }
+.fnd .acct-st.busy .ms { color: var(--pri); }
+.fnd .ms.spin { animation: acct-spin 1.1s linear infinite; }
+@keyframes acct-spin { to { transform: rotate(360deg); } }
+.fnd.min .acct { justify-content: center; padding: 8px 0; }
+.fnd.min .acct-tx { display: none; }
+@media (prefers-reduced-motion: reduce) { .fnd .ms.spin { animation: none; } }

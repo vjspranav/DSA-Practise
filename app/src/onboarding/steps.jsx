@@ -6,6 +6,9 @@ import { PROBLEMS } from '../data/problems'
 import RequestBox from '../settings/RequestBox'
 import { EditorRows } from '../settings/EditorSection'
 import { describe } from './summary'
+import { api } from '../sync/api'
+import { PROVIDERS } from '../sync/ProviderIcons'
+import SyncChoice from '../sync/SyncChoice'
 
 const ic = (name, cls = '') => <span className={`ms ${cls}`} aria-hidden="true">{name}</span>
 
@@ -94,26 +97,75 @@ export function StepEditor() {
   )
 }
 
-const KEEP = [
-  ['keep', 'Keep it', 'Your progress stays on this browser, untouched.', 'inventory_2', true],
-  ['fresh', 'Start fresh', 'Begin at zero. We download a backup file first, so nothing is lost for good.', 'restart_alt'],
+const keepOpts = signedIn => [
+  ['keep', 'Keep it', signedIn ? 'Add this progress to your account. Nothing is lost.' : 'Your progress stays on this browser, untouched.', 'inventory_2', true],
+  ['fresh', 'Start fresh', signedIn ? 'Begin at zero. We download a backup file first, so nothing is lost for good.' : 'Begin at zero. We download a backup file first, so nothing is lost for good.', 'restart_alt'],
 ]
 
-// Browser-only branch. The account branches (sign in, keep both, use my account) arrive with sync.
-export function StepSync({ summary, choice, onChoice, cleared, failed, onConfirmFresh }) {
+const authNote = msg => msg && <div className="ob-note warn" role="alert">{ic('error')}<div>{msg}</div></div>
+
+// Sign in (optional), then what to do with progress. Branches:
+//   signed out, or signed in with an empty account   -> keep this browser's progress / start fresh (the browser-only branch)
+//   signed in, both sides have progress              -> SyncChoice (keep both / use my account / use this browser)
+//   signed in, only the account has progress         -> "Welcome back", loaded when onboarding finishes
+function AccountBlock({ sync, onBeforeSignIn }) {
+  if (!sync.enabled) return null
+  if (sync.user) {
+    const via = sync.user.providers?.map(p => (p === 'github' ? 'GitHub' : p === 'google' ? 'Google' : p)).join(' and ')
+    return <div className="ob-signed"><span className="ob-chip ok">{ic('cloud_done')}Signed in as {sync.user.name}{via ? ` with ${via}` : ''}</span></div>
+  }
+  return (
+    <>
+      {authNote(sync.authError)}
+      <div className="ob-signs">
+        {PROVIDERS.map(([p, name, Icon]) => (
+          <a key={p} className="ob-signbtn" href={api.signInUrl(p, '/?onboard=1')} onClick={onBeforeSignIn}><Icon />Continue with {name}</a>
+        ))}
+      </div>
+    </>
+  )
+}
+
+export function StepSync({ summary, choice, onChoice, cleared, failed, onConfirmFresh, sync, remote, onChoiceDone, onBeforeSignIn }) {
   const [asking, setAsking] = useState(false)
+  const signedIn = !!sync.user
+  const accountOn = sync.enabled
+  const heading = accountOn
+    ? <><h2>Keep your progress with you</h2><p className="ob-lead">Sign in with GitHub or Google and your progress follows you to any device. Optional.</p></>
+    : null
+  const block = <AccountBlock sync={sync} onBeforeSignIn={onBeforeSignIn} />
+
+  if (signedIn && !cleared) {
+    if (remote.phase === 'loading' || remote.phase === 'idle') {
+      return <>{heading}{block}<div className="ob-note" role="status">{ic('progress_activity', 'spin')}<div>Checking your account…</div></div></>
+    }
+    if (remote.phase === 'error') {
+      return <>{heading}{block}<div className="ob-note warn" role="alert">{ic('cloud_off')}<div><b>Couldn't reach your account.</b> You can finish now. Your progress stays on this browser and syncs once the connection is back.</div></div></>
+    }
+    if (summary.has && remote.summary.has) {
+      return <>{heading}{block}<SyncChoice local={summary} remote={remote.summary} client={sync.client} onDone={onChoiceDone} /></>
+    }
+    if (remote.summary.has) {
+      return <>{heading}{block}<div className="ob-note sugg" role="status">{ic('cloud_done', 'fill')}<div><b>Welcome back.</b><br />Your account has {describe(remote.summary)}. We will load it when you finish.</div></div></>
+    }
+  }
+
   if (!summary.has && !cleared) {
     return (
       <>
-        <h2>Your progress</h2>
-        <p className="ob-lead">No saved progress found, so you start fresh. Progress is saved in this browser as you go.</p>
+        {heading ?? <h2>Your progress</h2>}
+        {block}
+        <p className="ob-lead ob-mt">{signedIn ? 'Nothing saved here or in your account yet, so you start fresh. Progress syncs as you go.'
+          : accountOn ? 'No saved progress found, so you start fresh. You can sign in later from Settings.'
+            : 'No saved progress found, so you start fresh. Progress is saved in this browser as you go.'}</p>
       </>
     )
   }
   if (cleared) {
     return (
       <>
-        <h2>Your progress</h2>
+        {heading ?? <h2>Your progress</h2>}
+        {block}
         <div className="ob-note sugg" role="status">{ic('check_circle', 'fill')}<div><b>Backup downloaded.</b> This browser now starts fresh. The backup file can be imported again from Settings.</div></div>
       </>
     )
@@ -121,11 +173,12 @@ export function StepSync({ summary, choice, onChoice, cleared, failed, onConfirm
   const pick = v => { onChoice(v); setAsking(v === 'fresh') }
   return (
     <>
-      <h2>What should we do with your progress?</h2>
-      <p className="ob-lead">This browser already holds some. Everything stays on this device unless you say otherwise.</p>
+      {heading ?? <h2>What should we do with your progress?</h2>}
+      {block}
+      {!accountOn && <p className="ob-lead">This browser already holds some. Everything stays on this device unless you say otherwise.</p>}
       <div className="ob-note">{ic('hard_drive')}<div><b>On this browser</b><br />{describe(summary)}</div></div>
       <div className="ob-keep" role="radiogroup" aria-label="Saved progress">
-        {KEEP.map(([v, t, d, icon, rec]) => (
+        {keepOpts(signedIn).map(([v, t, d, icon, rec]) => (
           <button key={v} className={`ob-pk${choice === v ? ' on' : ''}`} role="radio" aria-checked={choice === v} onClick={() => pick(v)}>
             {ic(icon, 'ic')}<span className="tx"><b>{t}</b><span>{d}</span></span>{rec && <span className="ob-chip pri">Recommended</span>}<span className="rad" />
           </button>
