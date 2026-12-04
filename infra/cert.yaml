@@ -1,0 +1,20 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: TLS certificate for the DSA practice API custom domain (DNS validated at Namecheap)
+Parameters:
+  DomainName:
+    Type: String
+    Default: dsa-api.vjspranav.dev
+Resources:
+  ApiCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      Tags:
+        - Key: app
+          Value: dsa
+Outputs:
+  CertificateArn:
+    Value: !Ref ApiCertificate
+    Export:
+      Name: dsa-api-certificate-arn

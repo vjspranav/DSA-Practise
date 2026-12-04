@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Onboarding and settings on today's app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Roboto Flex',system-ui,sans-serif;background:#1d212b;color:#e2e7f2;overflow:hidden;font-size:14px}
+body.dk{background:#05070b}
+#bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;overflow-x:auto;white-space:nowrap}
+#bar button{font:inherit;color:#c7cfe0;background:none;border:0;padding:6px 12px;border-radius:8px;cursor:pointer;transition:background .2s}
+#bar button:hover{background:#2c3242}
+#bar button.on{background:#d5e3fd;color:#06255c;font-weight:500}
+#bar .sp{flex:1}#bar .div{width:1px;height:22px;background:#3a4256;flex:none}#bar b{font-weight:600;margin-right:4px;color:#fff}
+#stage{height:calc(100% - 52px);padding:0 10px 10px}
+
+/* ---------- app tokens (workbench.css) ---------- */
+.fnd{--font:'Roboto Flex',Roboto,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--ease:cubic-bezier(.2,0,0,1);--r:8px;
+--bg:#eef2f9;--card:#fff;--card2:#e5ecf8;--text:#161b26;--sub:#56607a;--line:#d7deec;
+--pri:#1a56c4;--on-pri:#fff;--pri-c:#d5e3fd;--on-pri-c:#06255c;--pri-shadow:rgba(26,86,196,.35);
+--ok:#1b7f3b;--ok-c:#d8f3df;--bad:#b3261e;--bad-c:#fde2df;--inverse:#262c3a;--on-inverse:#fff;
+--elev:0 1px 3px rgba(22,27,38,.08),0 1px 2px rgba(22,27,38,.05);--float:0 4px 10px rgba(22,27,38,.1),0 14px 34px rgba(22,27,38,.16);
+--ed-bg:#fff;--ed-text:#1c2230;--ed-num:#a7b1c4;--ed-cur:#f1f5fc;--c-k:#7b3fc4;--c-t:#1a56c4;--c-s:#b25a00;
+position:relative;height:100%;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;
+background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;color-scheme:light}
+.fnd[data-theme=dark]{--bg:#0e1118;--card:#171b25;--card2:#212736;--text:#e2e7f2;--sub:#9aa5bd;--line:#2b3243;
+--pri:#a9c6fb;--on-pri:#082d6b;--pri-c:#173f87;--on-pri-c:#d5e3fd;--pri-shadow:rgba(0,0,0,.5);
+--ok:#86d99a;--ok-c:#143a20;--bad:#ffb4ab;--bad-c:#55150f;--inverse:#e2e7f2;--on-inverse:#161b26;
+--elev:0 1px 3px rgba(0,0,0,.5);--float:0 6px 16px rgba(0,0,0,.5),0 16px 40px rgba(0,0,0,.4);
+--ed-bg:#12151d;--ed-text:#dce2ef;--ed-num:#4b556b;--ed-cur:#1a1f2b;--c-k:#cfa8ff;--c-t:#a9c6fb;--c-s:#ffc078;color-scheme:dark}
+:where(.fnd) button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
+.fnd :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:20px;line-height:1;display:inline-block;white-space:nowrap;font-feature-settings:'liga';user-select:none;flex-shrink:0}
+.ms.fill{font-variation-settings:'FILL' 1}
+.fnd h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.fnd h2{font-size:18px;font-weight:600}.fnd h3{font-size:16px;font-weight:600}
+.sub{color:var(--sub)}.small{font-size:13.5px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--elev)}
+.pad{padding:20px}
+.grow{flex:1}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 20px;border-radius:8px;font-weight:600;font-size:14px;white-space:nowrap;transition:box-shadow .2s,transform .2s var(--ease),background .25s}
+.btn .ms{font-size:18px;margin-left:-4px}
+.btn:active{transform:scale(.97)}
+.btn.fill{background:var(--pri);color:var(--on-pri)}.btn.fill:hover{box-shadow:0 3px 10px var(--pri-shadow)}
+.btn.tone{background:var(--pri-c);color:var(--on-pri-c)}
+.btn.text{color:var(--pri);padding:0 12px}
+.btn.ghost{border:1px solid var(--line);background:var(--card)}.btn.ghost:hover{background:var(--card2)}
+.btn.danger{color:var(--bad);border:1px solid var(--line);background:var(--card)}
+.btn.sm{height:34px;padding:0 14px;font-size:13.5px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;color:var(--sub);transition:background .2s}
+.iconbtn:hover{background:var(--card2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--pri-c);color:var(--on-pri-c);display:grid;place-items:center;font-weight:600;font-size:13.5px;flex:none}
+.hdr{height:56px;flex:none;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+.logo i{width:28px;height:28px;border-radius:8px;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:13px;font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{padding:6px 13px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13.5px;transition:background .2s,border-color .2s,color .2s}
+.opt:hover{background:var(--card2)}
+.opt.on{background:var(--pri-c);color:var(--on-pri-c);border-color:transparent;font-weight:500}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--card2);border:2px solid var(--sub);position:relative;transition:background .25s,border-color .25s;flex:none}
+.sw::after{content:'';position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:var(--sub);transition:transform .3s var(--ease),background .25s,width .2s,height .2s,top .2s}
+.sw.on{background:var(--pri);border-color:var(--pri)}.sw.on::after{transform:translateX(18px);background:var(--on-pri);width:18px;height:18px;top:2px;left:3px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.row.first,h3+.row{border-top:0;padding-top:4px}
+.row .tx{flex:1 1 240px;min-width:0}.row .tx b{font-weight:600;display:block}.row .tx span{color:var(--sub);font-size:13.5px;display:block}
+.row .ctl{flex:0 0 auto;max-width:100%}
+.recline{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--card2);font-size:13.5px}
+.recline .ms{color:var(--pri)}
+.recline.sugg{background:var(--pri-c);color:var(--on-pri-c)}.recline.sugg .ms{color:var(--on-pri-c)}.recline.sugg .btn{background:var(--card);color:var(--text)}
+.bar-track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar-track i{display:block;height:100%;border-radius:3px;background:var(--pri)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;background:var(--card2);font-size:12.5px;font-weight:500;color:var(--sub);white-space:nowrap}
+.chip.ok{background:var(--ok-c);color:var(--ok)}.chip.pri{background:var(--pri-c);color:var(--on-pri-c)}.chip .ms{font-size:16px}
+.toast{position:absolute;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--inverse);color:var(--on-inverse);padding:10px 18px;border-radius:6px;box-shadow:var(--float);font-size:14px;transition:transform .35s var(--ease),opacity .25s;z-index:60;max-width:calc(100% - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0);opacity:1}
+code{font-family:var(--mono);font-size:.87em;background:var(--card2);padding:1px 6px;border-radius:6px}
+
+/* ---------- shell: same as the live app ---------- */
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:304px 1fr}
+.drawer{display:flex;flex-direction:column;min-height:0;min-width:0;padding:14px 12px 12px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:6px;padding:0 4px 10px;white-space:nowrap}
+.seg2{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:8px;padding:3px;margin:0 4px;min-width:0}
+.seg2 button{height:32px;border-radius:6px;text-align:center;font-size:13px;font-weight:600;color:var(--sub)}
+.seg2 button.on{background:var(--card);color:var(--pri);box-shadow:var(--elev)}
+.trk{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 4px 12px}
+.trk button{height:30px;border-radius:6px;text-align:center;font-size:13px;font-weight:600;color:var(--sub);background:var(--card2)}
+.trk button:hover{color:var(--text)}.trk button.on{background:var(--pri-c);color:var(--on-pri-c)}
+.overall{padding:0 12px 14px;font-size:13px;color:var(--sub);display:grid;gap:8px;white-space:nowrap}
+.nav{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;padding-right:4px;scrollbar-width:thin}
+.grp-h{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;border-radius:8px;font-weight:600;font-size:14px;white-space:nowrap}
+.grp-h:hover{background:var(--card2)}
+.grp-h .art{color:var(--pri)}
+.grp-h .n{flex:1;overflow:hidden;text-overflow:ellipsis}
+.grp-h small{color:var(--sub);font-weight:500;font-size:12.5px}
+.grp-h .chev{color:var(--sub);transition:transform .4s var(--ease)}
+.grp.open .chev{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.fold.open{grid-template-rows:1fr}.fold>div{overflow:hidden;min-height:0}
+.item{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 14px 0 16px;border-radius:8px;font-size:14px;color:var(--sub);white-space:nowrap}
+.item:hover{background:var(--card2)}
+.item .ms{font-size:18px;color:var(--line)}.item.done .ms{color:var(--ok)}
+.item .ttl{flex:1;overflow:hidden;text-overflow:ellipsis}
+.item.on{background:var(--pri-c);color:var(--on-pri-c);font-weight:600}.item.on .ms{color:var(--pri)}
+.item.more{height:30px;font-size:12.5px;padding-left:44px}
+.acct{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-top:1px solid var(--line);border-radius:0 0 8px 8px;width:100%;font-size:13px}
+.acct:hover{background:var(--card2);border-radius:8px}
+.acct b{font-weight:500;display:block;line-height:1.25}.acct small{color:var(--sub);font-size:12px;display:block;line-height:1.25}
+.acct .avatar.out{background:var(--card2);color:var(--sub)}
+.bk{position:relative;display:inline-flex}
+.bk-menu{position:absolute;top:44px;right:0;z-index:50;width:260px;padding:6px;box-shadow:var(--float);border:1px solid var(--line);font-size:14px;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
+.bk-menu.open{opacity:1;transform:none;pointer-events:auto}
+.bk-item{display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 12px;border-radius:8px;color:var(--text)}
+.bk-item:hover{background:var(--card2)}.bk-item .ms{color:var(--pri)}
+.bk-sep{height:1px;background:var(--line);margin:4px 8px}
+/* track row: one card, grouped menu by language */
+.trkwrap{position:relative;margin:0 4px 10px}
+.tr{display:flex;flex-direction:column;gap:7px;width:100%;background:var(--card);box-shadow:var(--elev);border-radius:8px;padding:8px 12px 9px;transition:background .2s}
+.tr:hover{background:var(--card2)}
+.tr .l1{display:flex;align-items:center;gap:6px;min-width:0}
+.tr .nm{font-weight:600;font-size:13.5px;white-space:nowrap}.tr .ct{margin-left:auto;font-size:12.5px;color:var(--sub);white-space:nowrap}
+.tr .ms{font-size:18px;color:var(--sub);transition:transform .3s var(--ease)}.tr[aria-expanded=true] .ms{transform:rotate(180deg)}
+.tr .bar-track{height:3px}
+.tmenu{position:absolute;top:calc(100% + 6px);left:-2px;right:-2px;z-index:45;padding:6px;box-shadow:var(--float);border:1px solid var(--line);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
+.tmenu.open{opacity:1;transform:none;pointer-events:auto}
+.tg{position:relative;display:flex;flex-direction:column;gap:5px;padding:11px 12px 11px 16px;border-radius:8px;cursor:pointer;transition:background .15s}
+.tg+.tg{margin-top:2px}
+.tg:hover{background:rgba(120,140,180,.09)}
+.tg.on::before{content:'';position:absolute;left:3px;top:11px;bottom:11px;width:3px;border-radius:2px;background:var(--pri)}
+.tg .h{display:flex;align-items:center;gap:8px;min-height:30px}
+.tg .h .ms{font-size:18px;color:var(--sub)}.tg .h b{font-weight:600;font-size:14px}.tg .h .ms.ck{color:var(--pri);margin-left:-2px}
+.tg .p{font-size:12px;color:var(--sub);padding-left:26px;line-height:1.4}
+.sg{margin-left:auto;display:inline-grid;grid-auto-flow:column;gap:2px;background:var(--card2);border-radius:6px;padding:2px}
+.sg button{height:26px;padding:0 11px;border-radius:5px;font-size:12.5px;font-weight:600;color:var(--sub);text-align:center}
+.sg button:hover{color:var(--text)}
+.sg button.on{background:var(--pri);color:var(--on-pri)}
+.tfoot{display:flex;align-items:center;gap:8px;width:100%;height:36px;margin-top:4px;padding:0 12px;border-top:1px solid var(--line);border-radius:0 0 8px 8px;font-size:12.5px;color:var(--sub);transition:background .15s,color .15s}
+.tfoot:hover{background:rgba(120,140,180,.09);color:var(--text)}.tfoot .ms{font-size:16px}
+.lang .lh{display:flex;align-items:center;gap:12px}
+.lang .lh .ic{width:36px;height:36px;border-radius:8px;background:var(--pri-c);color:var(--on-pri-c);display:grid;place-items:center}
+.lang .mv{display:flex;gap:2px}.lang .mv button{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--sub)}
+.lang .mv button:hover{background:var(--card2);color:var(--text)}.lang .mv button[disabled]{opacity:.3;pointer-events:none}
+.lang .lh+.row{border-top:0;padding-top:10px}.lang .row:last-child{padding-bottom:12px}
+.lang.off .lh .ic{background:var(--card2);color:var(--sub)}
+/* main workspace */
+.main{display:flex;min-width:0;min-height:0;padding:12px 12px 12px 0;gap:12px}
+.work{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
+.teach{padding:16px 20px}.teach p{color:var(--sub);margin-top:4px;max-width:70ch;font-size:14.5px}
+.editor{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ed-h{display:flex;align-items:center;gap:8px;padding:8px 10px 0 16px;min-height:56px;background:var(--card2)}
+.ed-h .t{font-weight:600;flex:1}.ed-h .btn{margin-bottom:8px}
+.code-wrap{flex:1;min-height:0;background:var(--ed-bg);overflow:auto}
+.code-wrap pre{font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--ed-text);padding:12px 0;counter-reset:l}
+.code-wrap pre div{counter-increment:l;padding:0 16px 0 0;white-space:pre}
+.code-wrap pre div::before{content:counter(l);display:inline-block;width:44px;padding-right:14px;text-align:right;color:var(--ed-num)}
+.code-wrap pre div.cur{background:var(--ed-cur)}
+.k{color:var(--c-k)}.t{color:var(--c-t)}.s{color:var(--c-s)}.cm{color:var(--ed-num)}
+.status{display:flex;gap:16px;padding:6px 20px;font-size:12px;color:var(--sub);border-top:1px solid var(--line)}
+.status .sp{flex:1}
+.onward{display:flex;align-items:center;gap:14px;padding:12px 12px 12px 20px;background:var(--pri-c);color:var(--on-pri-c);border-radius:8px}
+.onward>.ms{font-size:26px;color:var(--pri)}.onward .where{flex:1;display:grid;gap:6px;font-size:14.5px}
+.onward .bar-track{max-width:260px;background:var(--card)}
+.rail{width:300px;flex:none;padding:16px;align-self:flex-start;font-size:14px}
+.railtabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card2);border-radius:8px;padding:3px;gap:2px;margin-bottom:12px}
+.railtabs button{height:30px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--sub);text-align:center}
+.railtabs button.on{background:var(--card);color:var(--pri);box-shadow:var(--elev)}
+
+/* ---------- full-page overlays: onboarding and settings ---------- */
+.ovl{position:absolute;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.ovl.enter{animation:fin .45s var(--ease)}@keyframes fin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ovl .view{flex:1;overflow:auto}
+.setwrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;max-width:940px;margin:0 auto;padding:24px 24px 40px}
+.snav{display:flex;flex-direction:column;gap:2px;align-self:start}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:8px;transition:background .2s}
+.mi:hover{background:var(--card2)}.mi.on{background:var(--pri-c);color:var(--on-pri-c)}
+.mi .tx{flex:1;min-width:0}.mi .tx b{font-weight:500;display:block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gc{position:relative;border:1.5px solid var(--line);border-radius:8px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:4px;transition:border-color .2s,background .2s;background:var(--card)}
+.gc:hover{background:var(--card2)}
+.gc.on{border-color:var(--pri);background:var(--pri-c);color:var(--on-pri-c)}
+.gc .top{display:flex;align-items:center;gap:10px}
+.gc .top .ic{color:var(--pri)}.gc.on .top .ic{color:var(--on-pri-c)}
+.gc .top b{flex:1;font-weight:600;font-size:15px}
+.gc .chk{color:var(--line)}.gc.on .chk{color:var(--pri)}
+.gc .d{font-size:13px;color:var(--sub)}.gc.on .d{color:var(--on-pri-c);opacity:.9}
+.gc .opens{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:500;color:var(--sub)}
+.gc.on .opens{color:var(--on-pri-c)}.gc .opens .ms{font-size:16px}
+.gc .opens .chip{height:22px;margin-left:auto;font-size:12px;background:var(--card2)}
+.gc.on .opens .chip{background:var(--card);color:var(--text)}
+.gc.wide{grid-column:1/-1}
+.req{grid-column:1/-1;border:1.5px solid var(--pri);border-radius:8px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.req textarea{font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:76px;resize:vertical;width:100%}
+.req textarea:focus{outline:2px solid var(--pri);outline-offset:1px}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pk{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);transition:border-color .2s,background .2s}
+.pk:hover{background:var(--card2)}.pk.on{border-color:var(--pri);background:var(--pri-c);color:var(--on-pri-c)}
+.pk .ic{color:var(--pri)}.pk.on .ic{color:var(--on-pri-c)}
+.pk .tx{flex:1}.pk .tx b{font-weight:600;display:block}.pk .tx span{font-size:13px;opacity:.85}
+.pk .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--sub);display:grid;place-items:center}
+.pk.on .rad{border-color:var(--pri)}.pk.on .rad::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--pri)}
+.signbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:500;width:100%;text-align:center!important;transition:background .2s}
+.signbtn:hover{background:var(--card2)}.signbtn svg{width:20px;height:20px;fill:currentColor}
+.only-out{display:none}.fnd[data-signed=false] .only-out{display:block}.fnd[data-signed=false] .only-in{display:none}
+.dev{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.dev:first-child{border-top:0}
+.dev .ms{color:var(--sub)}
+.pane{display:flex;flex-direction:column;gap:14px;min-width:0}
+.keep{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.keep .pk{padding:10px 14px}
+@media(max-width:900px){.shell{grid-template-columns:1fr;overflow:auto}.drawer{max-height:44vh}.main{padding:12px;flex-direction:column}.rail{width:auto}}
+@media(max-width:700px){.setwrap{grid-template-columns:1fr;padding:16px 12px}.snav{flex-direction:row;overflow-x:auto}.gcards{grid-template-columns:1fr}.fnd h1{font-size:23px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head>
+<body>
+<div id="bar"></div>
+<div id="stage"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const GH='<svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>';
+const GG='<svg viewBox="0 0 24 24"><path d="M21.6 12.23c0-.68-.06-1.33-.17-1.96H12v3.7h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.89-1.74 2.99-4.3 2.99-7.26zM12 22c2.7 0 4.96-.9 6.61-2.43l-3.23-2.5c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A10 10 0 0 0 12 22zM6.41 13.9a6 6 0 0 1 0-3.8V7.52H3.07a10 10 0 0 0 0 8.96l3.34-2.58zM12 5.98c1.47 0 2.79.5 3.83 1.5l2.87-2.87C16.96 2.99 14.7 2 12 2A10 10 0 0 0 3.07 7.52l3.34 2.58C7.2 7.74 9.4 5.98 12 5.98z"/></svg>';
+const ic=(n,x='')=>`<span class="ms ${x}">${n}</span>`;
+
+/* ---------- real content ---------- */
+const GOALS=[
+ {k:'learn',t:'Learn C++ from zero',d:'203 lessons, with Python comparisons',i:'school',opens:'C++ › Learn',to:{mode:'f',track:'cpp',path:'learn'},saved:'Done 64 of 203'},
+ {k:'revise',t:'Brush up C++ you once knew',d:'78 code-first lessons',i:'update',opens:'C++ › Revise',to:{mode:'f',track:'cpp',path:'revise'},saved:'34 of 78 here'},
+ {k:'rust',t:'Learn Rust',d:'210 lessons, compared with C++',i:'deployed_code',opens:'Rust',to:{mode:'f',track:'rust',path:'learn'},saved:'12 of 210 here'},
+ {k:'solve',t:'Solve problems',d:'50 problems with tests, for interview practice',i:'bolt',opens:'Problems',to:{mode:'p',track:'cpp',path:'learn'},saved:'9 of 50 here'}];
+GOALS[0].saved=null;GOALS[0].opens='C++ › Learn';
+const LEARN=[['First programs',30,'terminal'],['Control flow',25,'alt_route'],['Functions',21,'function'],['Arrays, vectors, strings',29,'data_array'],['Memory and pointers',25,'memory'],['Structs and classes',25,'deployed_code'],['The STL from Python',26,'swap_horiz'],['DSA basics',22,'account_tree']];
+const REVISE=[['Types and functions',12,'terminal'],['Pointers and memory',14,'memory'],['Classes and RAII',14,'deployed_code'],['The STL',20,'swap_horiz'],['DSA patterns',18,'account_tree']];
+const RUST=[['Rust for C++ people',30,'terminal'],['Ownership and borrowing',40,'lock'],['Types that replace habits',40,'category'],['Sort and search by hand',16,'stairs'],['Build it yourself',19,'build'],['Standard collections',30,'data_array'],['Algorithms',35,'hub']];
+const CATS=[['Arrays and hashing',14,'data_array'],['Strings',8,'abc'],['Stacks and queues',7,'stacks'],['Linked lists',6,'link'],['Trees',9,'account_tree'],['Graphs and DP',6,'hub']];
+const DONE={ // lessons done per group when this browser/account has progress
+ learn:[30,25,4,0,0,0,0,0],revise:[12,14,8,0,0],rust:[12,0,0,0,0,0,0],prob:[9,5,3,2,1,0]};
+const TITLES={'Functions':['Defining a function','Parameters','Return values','Pass by value','Pass by reference'],'Stacks and queues':['Valid Parentheses','Min Stack','Stock Span','Next Greater Element','Queue with Stacks']};
+const SAVED_TXT='C++ Revise 34 of 78, Rust 12 of 210, 9 problems solved, last opened 3 days ago';
+const CLOUD_TXT='C++ from zero 120 of 203, 20 problems solved, last synced yesterday';
+const ACC={enter:'Enter accepts the highlighted suggestion, Tab indents as usual.',tab:'Tab accepts a suggestion, and Enter always starts a new line.'};
+
+const S={screen:'app',theme:'light',saved:false,cloud:false,signed:true,
+ mode:'f',track:'cpp',path:'learn',open:{},menu:false,
+ goals:[],start:null,reqOpen:false,reqText:'',reqSent:false,ob:0,keep:'merge',
+ tmenu:false,order:['cpp','rust'],show:{cpp:true,rust:true},cppDef:'learn',sec:'learn',accept:'enter',auto:true,font:'15',etheme:'light',del:false,fresh:false,anim:false};
+
+function parse(){
+ const p=(location.hash||'#app').slice(1).split('-');
+ S.screen=['app','onboard','settings'].includes(p[0])?p[0]:'app';
+ S.saved=p.includes('saved');S.cloud=p.includes('cloud');S.keep=S.saved?'merge':'fresh';
+ S.theme=p.includes('dark')?'dark':'light';S.etheme=S.theme;
+ S.signed=p.includes('in')||(S.screen!='onboard'&&!p.includes('out'));
+ S.mode=p.includes('problems')?'p':'f';S.track=p.includes('rust')?'rust':'cpp';S.path=p.includes('revise')?'revise':'learn';
+ S.open={};S.fresh=false;S.menu=false;S.tmenu=p.includes('tmenu');S.del=false;
+ S.goals=[];S.start=null;S.reqOpen=false;S.reqSent=false;S.reqText='';S.ob=0;
+ if(p.includes('multi')||p.includes('app'))S.goals=['learn','rust','solve'];
+ if(p.includes('one'))S.goals=['revise'];
+ if(p.includes('other')){S.goals=['other'];S.reqOpen=true}
+ if(p.includes('sent')){S.goals=['rust','other'];S.reqOpen=true;S.reqText='Go, with the same compare-to-C++ approach.';S.reqSent=true}
+ const st=p.find(x=>/^step[1-4]$/.test(x));if(st)S.ob=+st[4]-1;
+ if(S.saved&&S.screen=='onboard'&&p.includes('sugg'))useSuggestion();
+ S.sec=['learn','editor','sync'].find(x=>p.includes(x))||'learn';
+ if(S.screen=='settings'&&!S.goals.length)S.goals=['learn','solve'];
+ S.anim=true;
+}
+function curRoute(){
+ const f=[S.screen];if(S.saved)f.push('saved');if(S.cloud)f.push('cloud');
+ if(S.screen=='app'){if(S.mode=='p')f.push('problems');else if(S.track=='rust')f.push('rust');else if(S.path=='revise')f.push('revise')}
+ if(S.screen!='onboard'&&!S.signed)f.push('out');if(S.screen=='onboard'&&S.signed)f.push('in');
+ if(S.screen=='settings')f.push(S.sec);if(S.theme=='dark')f.push('dark');return f.join('-')}
+
+/* ---------- top bar ---------- */
+function drawBar(){
+ const sc=[['app','App'],['onboard','Onboarding'],['settings','Settings']];
+ $('#bar').innerHTML=`<b>Redesign v7</b>`+sc.map(([k,t])=>`<button data-screen="${k}" class="${S.screen==k?'on':''}">${t}</button>`).join('')+`<span class="div"></span><span class="sp"></span>
+ <button data-flag="saved" class="${S.saved?'on':''}">Browser has saved progress: ${S.saved?'Yes':'No'}</button><button data-flag="cloud" class="${S.cloud?'on':''}">Account has progress: ${S.cloud?'Yes':'No'}</button><button data-flag="signed" class="${S.signed?'on':''}">Signed in: ${S.signed?'Yes':'No'}</button><span class="div"></span>
+ <button data-theme-set="light" class="${S.theme=='light'?'on':''}">Light</button><button data-theme-set="dark" class="${S.theme=='dark'?'on':''}">Dark</button>`;
+ document.body.classList.toggle('dk',S.theme=='dark');
+}
+
+/* ---------- code samples ---------- */
+function hl(l){return l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/(\/\/.*$)/,'<span class="cm">$1</span>').replace(/\b(void|int|return|for|if|while|const|auto|vector|fn|let|mut|struct)\b/g,'<span class="k">$1</span>').replace(/\b(cout|stack|pair|i32|usize)\b/g,'<span class="t">$1</span>')}
+const CODE={
+ cpp:['#include <iostream>','using namespace std;','','void bump(int& n) {','    n += 1;   // changes the caller\'s variable','}','','int main() {','    int score = 9;','    bump(score);','    cout << score;','}'],
+ rev:['// Pointers, quickly','int x = 5;','int* p = &x;      // p holds the address of x','*p = 6;            // writes through the pointer','cout << x;         // prints 6'],
+ rust:['fn bump(n: &mut i32) {','    *n += 1;   // changes the caller\'s variable','}','','fn main() {','    let mut score = 9;','    bump(&mut score);','    println!("{}", score);','}'],
+ prob:['vector<int> stockSpan(vector<int>& p) {','    int n = p.size();','    vector<int> span(n, 1);','    stack<int> st;   // indexes of falling prices','    for (int i = 0; i < n; i++) {','        while (!st.empty() && p[st.top()] <= p[i]) st.pop();','        span[i] = st.empty() ? i + 1 : i - st.top();','        st.push(i);','    }','    return span;','}']};
+
+/* ---------- drawer ---------- */
+function groups(){
+ if(S.mode=='p')return{key:'prob',list:CATS,unit:'solved',total:50};
+ if(S.track=='rust')return{key:'rust',list:RUST,unit:'lessons',total:210};
+ return S.path=='revise'?{key:'revise',list:REVISE,unit:'lessons',total:78}:{key:'learn',list:LEARN,unit:'lessons',total:203};
+}
+function cur(){return S.mode=='p'?{key:'prob',g:2}:S.track=='rust'?{key:'rust',g:0}:S.path=='revise'?{key:'revise',g:2}:{key:'learn',g:2}}
+const LANG={cpp:{name:'C++',icon:'code',modes:[['learn','Learn','learn',203],['revise','Revise','revise',78]]},rust:{name:'Rust',icon:'deployed_code',modes:[['learn','Learn','rust',210]]}};
+const modeDone=(l,m)=>S.fresh?0:DONE[LANG[l].modes.find(x=>x[0]==m)[2]].reduce((a,b)=>a+b,0);
+const modeTot=(l,m)=>LANG[l].modes.find(x=>x[0]==m)[3];
+const curLang=()=>S.track=='rust'?'rust':'cpp';
+function trackRow(){
+ if(S.mode!='f')return '';
+ const l=curLang(),m=S.path,d=modeDone(l,m),t=modeTot(l,m);
+ const vis=S.order.filter(x=>S.show[x]||x==l);
+ const grp=x=>{const L=LANG[x],on=x==l,single=L.modes.length==1;
+  const seg=`<span class="sg">${L.modes.map(([k,lab])=>`<button data-act="trk" data-v="${x}:${k}" class="${on&&(single||S.path==k)?'on':''}">${lab}</button>`).join('')}</span>`;
+  const prog=L.modes.map(([k,lab])=>single?`${modeDone(x,k)} of ${modeTot(x,k)} lessons`:`${lab} ${modeDone(x,k)} of ${modeTot(x,k)}`).join('  ·  ');
+  return `<div class="tg ${on?'on':''}" data-act="trk" data-v="${x}:${x=='cpp'?S.cppDef:'learn'}"><div class="h">${ic(L.icon)}<b>${L.name}</b>${on?ic('check_circle','fill ck'):''}${seg}</div><div class="p">${prog}</div></div>`};
+ const menu=`<div class="tmenu card ${S.tmenu?'open':''}" role="menu">${vis.map(grp).join('')}<button class="tfoot" data-act="settings" data-v="learn">${ic('tune')}Edit tracks in Settings</button></div>`;
+ return `<div class="trkwrap"><button class="tr" data-act="tmenu" aria-expanded="${S.tmenu}" aria-haspopup="menu"><span class="l1"><span class="nm">${LANG[l].name} · ${m=='revise'?'Revise':'Learn'}</span>${ic('expand_more')}<span class="ct">${d} of ${t}</span></span><div class="bar-track"><i style="width:${d/t*100}%"></i></div></button>${menu}</div>`;
+}
+function drawer(){
+ const G=groups(),C=cur(),done=S.fresh?G.list.map(()=>0):DONE[G.key],sum=done.reduce((a,b)=>a+b,0);
+ const trkHtml=trackRow();
+ const openIdx=i=>S.open[G.key+i]!==undefined?S.open[G.key+i]:(!S.fresh&&i==C.g)||(S.fresh&&i==0);
+ const nav=G.list.map(([n,c,icn],i)=>{
+  const o=openIdx(i),t=TITLES[n]||Array.from({length:4},(_,k)=>'Lesson '+(k+1)),d=done[i];
+  return `<div class="grp ${o?'open':''}"><button class="grp-h" data-act="grp" data-v="${i}">${ic(icn,'art')}<span class="n">${n}</span><small>${d}/${c}</small>${ic('expand_more','chev')}</button><div class="fold ${o?'open':''}"><div>${t.map((x,k)=>`<button class="item ${k<d?'done':''} ${(!S.fresh&&i==C.g&&k==d)||(S.fresh&&i==0&&k==0)?'on':''}">${ic(k<d?'check_circle':'circle',k<d?'fill':'')}<span class="ttl">${x}</span></button>`).join('')}<button class="item more">${c-t.length} more</button></div></div></div>`}).join('');
+ const acct=S.signed?`<button class="acct" data-act="settings" data-v="sync"><span class="avatar">V</span><span><b>vjspranav</b><small>${ic('cloud_done').replace('class="ms ','class="ms" style="font-size:13px;vertical-align:-2px;color:var(--ok)" data-x="').replace('"  data-x=""','"')} Synced 2 min ago</small></span></button>`:`<button class="acct" data-act="settings" data-v="sync"><span class="avatar out">${ic('person')}</span><span><b>Sign in</b><small>Keep progress across devices</small></span></button>`;
+ return `<aside class="drawer"><div class="brand"><button class="iconbtn" aria-label="Collapse">${ic('menu')}</button>
+  <div class="seg2" role="tablist">${[['f','Foundations'],['p','Problems']].map(([m,l])=>`<button data-act="mode" data-v="${m}" class="${S.mode==m?'on':''}">${l}</button>`).join('')}</div>
+  <span class="bk"><button class="iconbtn" data-act="menu" aria-label="Theme and progress" aria-haspopup="menu" aria-expanded="${S.menu}">${ic('more_vert')}</button>
+  <div class="bk-menu card ${S.menu?'open':''}" role="menu"><button class="bk-item" data-act="theme">${ic(S.theme=='dark'?'light_mode':'dark_mode')}${S.theme=='dark'?'Light theme':'Dark theme'}</button><button class="bk-item" data-act="toast" data-v="Saved 41 items to a file.">${ic('download')}Export progress</button><button class="bk-item" data-act="toast" data-v="Pick a file to import">${ic('upload')}Import progress…</button><div class="bk-sep"></div><button class="bk-item" data-act="settings" data-v="learn">${ic('settings')}Settings</button></div></span></div>
+  ${trkHtml}${S.mode=='p'?`<div class="overall"><span>${sum} of ${G.total} ${G.unit}</span><div class="bar-track"><i style="width:${sum/G.total*100}%"></i></div></div>`:''}
+  <div class="nav">${nav}</div>${acct}</aside>`;
+}
+/* ---------- workspace ---------- */
+function work(){
+ let title,desc,code,cu=3,tests=false;
+ if(S.mode=='p'){title='Stock Span';desc="For each day, count how many consecutive days just before it (including today) had a price at most today's price. Return the span for every day.";code=CODE.prob;cu=5;tests=true}
+ else if(S.track=='rust'){title='Rust for C++ people  ›  Mutable references';desc='In Rust a function needs <code>&amp;mut</code> to change the caller\'s variable, where C++ uses <code>&amp;</code>. Make <code>bump(&amp;mut score)</code> print <code>10</code>.';code=CODE.rust;cu=1}
+ else if(S.path=='revise'){title='Pointers, quickly';desc='You have seen this before: <code>*p</code> reads and writes the variable <code>p</code> points at. Predict the output, then run it.';code=CODE.rev;cu=3}
+ else{title='Functions  ›  Pass by reference';desc="A plain <code>int</code> parameter is a copy, so the caller never sees the change. Add <code>&amp;</code> and the function works on the original variable. Make <code>bump(score)</code> print <code>10</code>.";code=CODE.cpp}
+ const rail=`<div class="card rail"><div class="railtabs">${['Refresher','Python','Hints','Answer'].map((t,i)=>`<button class="${i==2?'on':''}">${t}</button>`).join('')}</div><p><b>Hint 1.</b> ${S.mode=='p'?'What should the stack hold: prices or indexes?':'What does the function receive today: the variable or a copy of it?'}</p><p class="sub small" style="margin-top:8px">Hint 2 unlocks after another miss.</p></div>`;
+ return `<div class="main"><div class="work"><div class="card teach"><h3>${title}</h3><p>${desc}</p></div>
+ <div class="card editor"><div class="ed-h"><span class="t">${S.mode=='p'?'solution.cpp':S.track=='rust'?'main.rs':'main.cpp'}</span><button class="btn tone">${ic('play_arrow')}Run</button><button class="btn fill">${ic('task_alt')}${S.mode=='p'?'Submit':'Check my code'}</button></div>
+ <div class="code-wrap"><pre>${code.map((l,i)=>`<div class="${i==cu?'cur':''}">${hl(l)||' '}</div>`).join('')}</pre></div><div class="status"><span>${S.track=='rust'&&S.mode=='f'?'Rust':'C++17'}</span><span class="sp"></span><span>Ln ${cu+1}, Col 5</span></div></div>
+ ${S.landed?`<div class="onward">${ic('flag')}<div class="where"><b>You start here: ${S.landed}</b></div></div>`:''}</div>${rail}</div>`;
+}
+
+/* ---------- shared onboarding / settings pieces ---------- */
+const row=(t,d,c)=>`<div class="row"><div class="tx"><b>${t}</b><span>${d}</span></div><div class="ctl">${c}</div></div>`;
+const opts=(key,list)=>`<div class="opts">${list.map(([v,l])=>`<button class="opt ${String(S[key])===v?'on':''}" data-act="set" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const tog2=x=>`<button class="sw ${S.show[x]?'on':''}" data-act="showl" data-v="${x}" role="switch" aria-checked="${!!S.show[x]}" aria-label="Show ${x}"></button>`;
+const tog=k=>`<button class="sw ${S[k]?'on':''}" data-act="tog" data-k="${k}" role="switch" aria-checked="${!!S[k]}" aria-label="${k}"></button>`;
+function edRows(){return `${row('Text size','How large code appears in lessons and problems.',opts('font',[['14','14'],['15','15 (default)'],['16','16'],['18','18']]))}
+ ${row('Accept a suggestion with',ACC[S.accept],opts('accept',[['enter','Enter (default)'],['tab','Tab']]))}
+ ${row('Autocomplete','On by default, in lessons and in problems. Turn it off if you want to recall syntax yourself.',tog('auto'))}`}
+function reqBox(plain){return `<div class="req" ${plain?'style="grid-column:auto;border:0;padding:0"':''}><label for="reqt" class="small"><b>Tell us what you'd like to learn or practise.</b> We read every request and may add it.</label>
+  ${S.reqSent?`<div class="recline sugg" style="margin:0">${ic('check_circle','fill')}<div><b>Request sent.</b> Thank you, it goes straight to us.<br><span style="opacity:.85">"${S.reqText.replace(/</g,'&lt;')}"</span></div></div><div class="actions"><button class="btn ghost sm" data-act="reqagain">Send another</button></div>`
+  :`<textarea id="reqt" placeholder="For example: graph algorithms in Python, or Go for beginners">${S.reqText.replace(/</g,'&lt;')}</textarea><div class="actions"><button class="btn tone sm" data-act="req">${ic('send')}Send request</button><span class="sub small">Optional. You can carry on without sending.</span></div>`}</div>`}
+function goalsBlock(){
+ const sel=k=>S.goals.includes(k);
+ const cards=GOALS.map(g=>`<button class="gc ${sel(g.k)?'on':''}" data-act="goal" data-v="${g.k}" role="checkbox" aria-checked="${sel(g.k)}"><span class="top">${ic(g.i,'ic')}<b>${g.t}</b>${ic(sel(g.k)?'check_circle':'radio_button_unchecked','chk '+(sel(g.k)?'fill':''))}</span><span class="d">${g.d}</span><span class="opens">${ic('arrow_forward')}Opens ${g.opens}${S.saved&&g.saved?`<span class="chip">${g.saved}</span>`:''}</span></button>`).join('');
+ const other=`<button class="gc wide ${sel('other')?'on':''}" data-act="goal" data-v="other" role="checkbox" aria-checked="${sel('other')}"><span class="top">${ic('lightbulb','ic')}<b>Something else</b>${ic(sel('other')?'check_circle':'radio_button_unchecked','chk '+(sel('other')?'fill':''))}</span><span class="d">Not here yet? Tell us and we may add it.</span></button>`;
+ const req=sel('other')?reqBox():'';
+ return `<div class="gcards" id="goals">${cards}${other}${req}</div>`;
+}
+function picks(){return GOALS.filter(g=>S.goals.includes(g.k))}
+function startK(){const p=picks();if(!p.length)return null;return p.some(g=>g.k==S.start)?S.start:p[0].k}
+function useSuggestion(){S.goals=['revise','solve'];S.start='revise'}
+function signBtns(){return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="signbtn" data-act="signin">${GH}Continue with GitHub</button><button class="signbtn" data-act="signin">${GG}Continue with Google</button></div>`}
+const keepOpts=l=>`<div class="keep">${l.map(([v,t,d,i,r])=>`<button class="pk ${S.keep==v?'on':''}" data-act="keep" data-v="${v}">${ic(i,'ic')}<span class="tx"><b>${t}</b><span>${d}</span></span>${r?'<span class="chip pri">Recommended</span>':''}<span class="rad"></span></button>`).join('')}</div>`;
+const box=(t,x)=>`<div class="recline" style="margin-top:12px">${ic('hard_drive')}<div><b>${t}</b><br>${x}</div></div>`;
+function obSync(){
+ let h=`<h2>Keep your progress with you</h2><p class="sub small" style="margin:2px 0 14px">Sign in with GitHub or Google and your progress follows you to any device. Optional.</p>
+ <div class="only-out">${signBtns()}</div><div class="only-in"><span class="chip ok">${ic('cloud_done')}Signed in as vjspranav with GitHub</span></div>`;
+ if(S.saved&&!S.cloud)h+=box('On this browser',SAVED_TXT)+keepOpts([['merge','Keep it','Add this progress to your account. Nothing is lost.','merge',1],['fresh','Start fresh','Begin at zero. The old progress stays on this browser, untouched.','restart_alt']]);
+ else if(S.saved&&S.cloud)h+=`<div class="only-out">${box('Sign in to compare','This browser has saved progress, and your account may too. Sign in and we will show both.')}</div><div class="only-in">${box('On this browser',SAVED_TXT)}${box('In your account',CLOUD_TXT)}<p class="sub small" style="margin-top:12px">They differ. What should we do?</p>${keepOpts([['merge','Keep both','Merge them. If a lesson is in both, the newer one wins.','merge',1],['account','Use my account','Ignore the progress on this browser.','cloud'],['browser','Use this browser','Replace the account\'s progress with what is saved here.','computer']])}</div>`;
+ else if(S.cloud)h+=`<div class="only-in">${box('Welcome back','Your account has '+CLOUD_TXT+'. We will load it.')}</div><p class="sub small only-out" style="margin-top:12px">If you have an account, signing in loads its progress.</p>`;
+ else h+=`<p class="sub small" style="margin-top:12px">No saved progress found, so you start fresh. You can sign in later from Settings.</p>`;
+ return h}
+
+/* ---------- onboarding ---------- */
+const ONAME=['What to do','Where to start','Editor basics','Sync and progress'];
+function obBody(){
+ const p=picks();
+ if(S.ob==0){
+  const ban=S.saved?`<div class="recline sugg" style="margin:0 0 14px">${ic('history')}<div><b>We found progress in this browser.</b><br>${SAVED_TXT}.<br>You are well into C++ Revise, so we suggest brushing up C++ and solving problems.<div style="margin-top:8px"><button class="btn sm" data-act="usesug">Use this suggestion</button></div></div></div>`:'';
+  return `<h2>What do you want to do?</h2><p class="sub small" style="margin:2px 0 14px">Pick everything that applies. Each card says what it opens, and you can change this later in Settings.</p>${ban}${goalsBlock()}`}
+ if(S.ob==1){
+  const sk=startK();
+  if(!p.length)return `<h2>Where do you want to start?</h2><p class="sub small" style="margin:2px 0 14px">${S.goals.includes('other')?'Your request is noted. Until it is added, pick somewhere to look around.':'Pick one.'}</p><div class="pick">${GOALS.map(g=>pk(g,S.start==g.k||(!S.start&&g.k=='learn'))).join('')}</div>`;
+  return `<h2>Where do you want to start?</h2><p class="sub small" style="margin:2px 0 14px">${p.length>1?'You picked more than one. The rest stay one click away in the left list.':'You picked one, so that is where we start.'}</p><div class="pick">${p.map(g=>pk(g,g.k==sk)).join('')}</div>${S.saved&&sk=='revise'?`<div class="recline">${ic('auto_awesome')}<div><b>Suggested.</b> C++ Revise picks up where you left off, at Pointers and memory.</div></div>`:''}`}
+ if(S.ob==2)return `<h2>Editor basics</h2><p class="sub small" style="margin:2px 0 4px">How code feels while you type. Defaults: autocomplete on, Enter accepts a suggestion.</p>${edRows()}`;
+ return obSync();
+}
+const pk=(g,on)=>`<button class="pk ${on?'on':''}" data-act="start" data-v="${g.k}">${ic(g.i,'ic')}<span class="tx"><b>${g.t}</b><span>Opens ${g.opens}</span></span><span class="rad"></span></button>`;
+function onboard(){
+ const i=S.ob,canNext=i!=0||S.goals.length>0;
+ return `<div class="ovl ${S.anim?'enter':''}"><div class="hdr"><span class="logo"><i>dsa</i><span>Bench</span></span><span class="grow"></span><button class="btn ghost sm" data-act="skip">Skip for now</button></div>
+ <div class="view"><div style="max-width:940px;margin:0 auto;padding:28px 24px 0"><h1>Welcome. Let's set things up.</h1><p class="sub">Four short steps, about a minute. Everything stays editable in Settings.</p></div>
+ <div class="setwrap" style="padding-top:20px"><div class="snav">${ONAME.map((n,j)=>`<div class="mi ${j==i?'on':''}"><span class="chip ${j<i?'ok':j==i?'pri':''}" style="min-width:26px;justify-content:center">${j<i?ic('check'):j+1}</span><span class="tx"><b>${n}</b></span></div>`).join('')}</div>
+ <div class="card pad"><div>${obBody()}</div><div class="actions" style="margin-top:20px;justify-content:space-between"><button class="btn ghost" data-act="ob" data-v="-1" style="visibility:${i?'visible':'hidden'}">Back</button><button class="btn fill" data-act="ob" data-v="1" ${canNext?'':'disabled'}>${i==3?'Finish':'Next'}</button></div></div></div></div></div>`;
+}
+
+/* ---------- settings ---------- */
+const DEVICES=`<div class="dev">${ic('laptop_mac')}<div style="flex:1"><b>MacBook, Chrome</b><br><span class="sub small">This device, synced just now</span></div></div><div class="dev">${ic('smartphone')}<div style="flex:1"><b>iPhone, Safari</b><br><span class="sub small">Synced 2 min ago</span></div></div><div class="dev">${ic('desktop_windows')}<div style="flex:1"><b>Windows desktop, Edge</b><br><span class="sub small">Synced yesterday</span></div></div>`;
+const PANES={
+ learn:()=>`<div class="card pad"><h3>What you're learning</h3><p class="sub small" style="margin:2px 0 8px">These are the tracks in the drawer's track menu. Hide what you do not use, set the mode C++ opens in, and put your main language first. Nothing is locked.</p>
+  ${S.order.map((x,i)=>{const L=LANG[x],on=S.show[x];return `<div class="lang ${on?'':'off'}" style="border-top:1px solid var(--line);padding:16px 0 0;margin-top:12px"><div class="lh"><span class="ic">${ic(L.icon)}</span><div style="flex:1"><b style="font-weight:600">${L.name}</b><br><span class="sub small">${x=='cpp'?'203 lessons from zero, 78 to revise':'210 lessons, compared with C++'}</span></div><span class="mv"><button data-act="mv" data-v="${x}:-1" aria-label="Move up" ${i==0?'disabled':''}>${ic('arrow_upward')}</button><button data-act="mv" data-v="${x}:1" aria-label="Move down" ${i==S.order.length-1?'disabled':''}>${ic('arrow_downward')}</button></span></div>
+  ${row('Show in the track menu',on?'Listed in the drawer menu.':'Hidden from the menu.',tog2(x))}
+  ${x=='cpp'?row('Opens in','The mode you land on when you pick C++.',`<div class="opts"><button class="opt ${S.cppDef=='learn'?'on':''}" data-act="cppdef" data-v="learn">Learn</button><button class="opt ${S.cppDef=='revise'?'on':''}" data-act="cppdef" data-v="revise">Revise</button></div>`):''}</div>`}).join('')}</div>
+  <div class="card pad"><h3>Something else</h3><p class="sub small" style="margin:2px 0 12px">Not here yet? Tell us and we may add it.</p>${reqBox(1)}</div>`,
+ editor:()=>`<div class="card pad"><h3 style="margin-bottom:12px">Editor</h3>${row('Theme','Follow your device, or pick one.',opts('etheme',[['light','Light'],['dark','Dark'],['system','System']]))}${edRows()}</div>`,
+ sync:()=>`<div class="card pad"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="avatar only-in" style="width:52px;height:52px;font-size:21px">V</div><div class="avatar only-out" style="width:52px;height:52px;background:var(--card2);color:var(--sub)">${ic('person')}</div><div style="flex:1 1 200px"><h2 class="only-in">vjspranav</h2><h2 class="only-out">Not signed in</h2><span class="sub small only-in">Signed in with GitHub</span><span class="sub small only-out">Progress is saved on this browser only.</span></div><span class="chip ok only-in">${ic('cloud_done')}Synced 2 min ago · 3 devices</span></div>
+  <div class="only-out" style="margin-top:16px"><p class="sub small" style="margin-bottom:12px">Sign in with GitHub or Google and your progress follows you to any device.</p>${signBtns()}</div></div>
+  <div class="card pad only-in"><h3 style="margin-bottom:6px">Devices</h3>${DEVICES}</div>
+  <div class="card pad"><h3 style="margin-bottom:12px">Your data</h3>${row('Export or import','A JSON file of your progress, for backup or moving by hand.',`<div class="opts"><button class="btn ghost sm" data-act="toast" data-v="Saved 41 items to a file.">${ic('download')}Export progress</button><button class="btn ghost sm" data-act="toast" data-v="Pick a file to import">${ic('upload')}Import progress…</button></div>`)}
+  <div class="only-in">${row('Sign out','Your progress stays on this browser.',`<button class="btn ghost sm" data-act="signout">Sign out</button>`)}
+  ${row('Delete cloud data','Removes the synced copy and its device list. Progress on this browser is kept.',S.del?`<div class="opts"><button class="btn ghost sm" data-act="delno">Cancel</button><button class="btn danger sm" data-act="delyes">${ic('delete')}Delete for good</button></div>`:`<button class="btn danger sm" data-act="delask">${ic('delete')}Delete cloud data</button>`)}</div></div>`};
+function settings(){
+ const secs=[['learn',"What you're learning",'school'],['editor','Editor','code'],['sync','Sync & data','cloud_sync']];
+ return `<div class="ovl ${S.anim?'enter':''}"><div class="hdr"><button class="iconbtn" data-act="closeset" aria-label="Back to the app">${ic('arrow_back')}</button><h2>Settings</h2><span class="grow"></span><button class="btn ghost sm" data-act="closeset">Done</button></div>
+ <div class="view"><div class="setwrap"><div class="snav">${secs.map(([k,t,i])=>`<button class="mi ${S.sec==k?'on':''}" data-act="sec" data-v="${k}">${ic(i)}<span class="tx"><b>${t}</b></span></button>`).join('')}</div><div class="pane" id="pane">${PANES[S.sec]()}</div></div></div></div>`;
+}
+
+/* ---------- render ---------- */
+function draw(){
+ drawBar();
+ $('#stage').innerHTML=`<div class="fnd" id="app" data-theme="${S.theme}" data-signed="${S.signed}"><div class="shell">${drawer()}${work()}</div>${S.screen=='onboard'?onboard():S.screen=='settings'?settings():''}<div class="toast" id="toast"></div></div>`;
+ S.anim=false;
+}
+function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2800)}
+function flush(){const y=$('.ovl .view')?.scrollTop;const n=$('.drawer .nav')?.scrollTop;draw();if(y)$('.ovl .view').scrollTop=y;if(n)$('.drawer .nav').scrollTop=n}
+function landOn(){const k=startK()||'learn',g=GOALS.find(x=>x.k==k);Object.assign(S,{mode:g.to.mode,track:g.to.track,path:g.to.path});S.cppDef=S.goals.includes('revise')&&!S.goals.includes('learn')?'revise':'learn';S.order=S.goals.includes('rust')&&!S.goals.includes('learn')&&!S.goals.includes('revise')?['rust','cpp']:['cpp','rust'];S.open={};S.landed=g.opens;
+ S.fresh=!(S.saved&&S.keep!='fresh')&&!S.cloud||S.keep=='fresh'&&!S.cloud;S.screen='app';toast('You are set. Starting in '+g.opens)}
+
+document.addEventListener('input',e=>{if(e.target.id=='reqt')S.reqText=e.target.value});
+document.addEventListener('click',e=>{
+ const sc=e.target.closest('[data-screen]');if(sc){S.screen=sc.dataset.screen;if(S.screen=='onboard'&&!S.signed&&false){};S.ob=0;S.anim=true;S.menu=false;if(S.screen=='onboard'&&S.signed&&!S.cloud){}location.hash='#'+curRoute();return}
+ const fl=e.target.closest('[data-flag]');if(fl){const k=fl.dataset.flag;S[k]=!S[k];if(S.saved&&!S.cloud)S.keep='merge';else if(!S.saved)S.keep='fresh';history.replaceState(null,'','#'+curRoute());flush();return}
+ const th=e.target.closest('[data-theme-set]');if(th){S.theme=th.dataset.themeSet;S.etheme=S.theme;history.replaceState(null,'','#'+curRoute());flush();return}
+ if(S.tmenu&&!e.target.closest('.trkwrap')){S.tmenu=false;$('.tmenu')?.classList.remove('open');$('.tr')?.setAttribute('aria-expanded','false')}
+ if(S.menu&&!e.target.closest('.bk')){S.menu=false;$('.bk-menu')?.classList.remove('open')}
+ const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;
+ if(a=='grp'){const G=groups(),C=cur(),i=+v,g=el.parentElement,o=!g.classList.contains('open');S.open[G.key+i]=o;g.classList.toggle('open',o);$('.fold',g).classList.toggle('open',o);return}
+ if(a=='tmenu'){S.tmenu=!S.tmenu;$('.tmenu').classList.toggle('open',S.tmenu);el.setAttribute('aria-expanded',S.tmenu);return}
+ if(a=='trk'){e.stopPropagation();const [lg,md]=v.split(':');S.track=lg=='rust'?'rust':'cpp';S.path=md;S.tmenu=false;S.landed=null;S.open={};flush();return}
+ if(a=='showl'){S.show[v]=!S.show[v];flush();return}
+ if(a=='cppdef'){S.cppDef=v;flush();return}
+ if(a=='mv'){const [x,d]=v.split(':'),i=S.order.indexOf(x),j=i+ +d;if(j>=0&&j<S.order.length){S.order.splice(i,1);S.order.splice(j,0,x)}flush();return}
+ if(a=='menu'){S.menu=!S.menu;$('.bk-menu').classList.toggle('open',S.menu);return}
+ if(a=='toast'){S.menu=false;$('.bk-menu')?.classList.remove('open');toast(v);return}
+ if(a=='theme'){S.theme=S.theme=='dark'?'light':'dark';S.etheme=S.theme;S.menu=false;flush();return}
+ if(a=='settings'){S.menu=false;S.sec=v;S.screen='settings';S.anim=true;flush();return}
+ if(a=='closeset'){S.screen='app';flush();return}
+ if(a=='mode'){S.mode=v;S.landed=null;S.open={};flush();return}
+  if(a=='goal'){const i=S.goals.indexOf(v);if(i>=0)S.goals.splice(i,1);else S.goals.push(v);if(v=='other'&&i<0)S.reqSent=false;flush();return}
+ if(a=='req'){if(!S.reqText.trim()){toast('Write a few words first');$('#reqt')?.focus();return}S.reqSent=true;flush();return}
+ if(a=='reqagain'){S.reqSent=false;S.reqText='';flush();return}
+ if(a=='usesug'){useSuggestion();flush();return}
+ if(a=='start'){S.start=v;flush();return}
+ if(a=='keep'){S.keep=v;flush();return}
+ if(a=='set'){S[el.dataset.k]=v;if(el.dataset.k=='etheme'&&v!='system'){S.theme=v}flush();return}
+ if(a=='tog'){S[el.dataset.k]=!S[el.dataset.k];flush();return}
+ if(a=='sec'){S.sec=v;S.del=false;flush();return}
+ if(a=='skip'){S.screen='app';flush();return}
+ if(a=='ob'){const n=S.ob+ +v;if(n>3)landOn();else S.ob=Math.max(0,n);if(S.screen=='onboard')S.anim=false;flush();return}
+ if(a=='signin'){el.innerHTML=ic('progress_activity')+'Signing in';setTimeout(()=>{S.signed=true;drawBar();flush();toast('Signed in. Synced just now, 3 devices')},700);return}
+ if(a=='signout'){S.signed=false;flush();toast('Signed out. Progress stays on this browser');return}
+ if(a=='delask'){S.del=true;flush();return}if(a=='delno'){S.del=false;flush();return}
+ if(a=='delyes'){S.del=false;S.signed=false;flush();toast('Cloud data deleted. This browser keeps its progress');return}
+});
+window.addEventListener('hashchange',()=>{parse();S.landed=null;draw()});
+parse();draw();
+</script></body></html>

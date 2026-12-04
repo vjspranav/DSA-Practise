@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { notifyStorage } from '../sync/notify'
 import { STAGES, LESSONS } from '../data/foundations'
+import { useSettings, useResolvedTheme } from '../settings/useSettings'
 import { blankRec, enteringRedo, withCode, withMiss, withPass } from '../workbench/progress'
 
-// Besides lesson progress this holds the prefs both modes share: theme, collapsed drawer, open groups.
+// Besides lesson progress this holds the prefs both modes share: collapsed drawer, open groups. Theme lives in
+// settings now; the `theme` saved here is left as is (settings migrates from it once) and state.theme is the resolved one.
 const KEY = 'dsa-foundations'
 
 // First visit: open the stage the app will land on.
@@ -16,7 +19,7 @@ function load() {
   let saved = {}
   try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { /* ignore */ }
   return {
-    theme: saved.theme ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+    theme: saved.theme,
     min: !!saved.min,
     open: saved.open ?? defaultOpen(saved),
     last: saved.last ?? null,
@@ -27,9 +30,11 @@ function load() {
 
 export function useFoundationsStore() {
   const [state, setState] = useState(load)
+  const [settings, updateSettings] = useSettings()
+  const theme = useResolvedTheme(settings.theme)
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); notifyStorage() } catch { /* storage full or blocked */ }
   }, [state])
 
   const rec = useCallback(id => ({ ...blankRec(), ...state.lessons[id] }), [state.lessons])
@@ -39,7 +44,7 @@ export function useFoundationsStore() {
   }))
 
   const actions = {
-    setTheme: theme => setState(s => ({ ...s, theme })),
+    setTheme: t => updateSettings({ theme: t }),
     toggleMin: () => setState(s => ({ ...s, min: !s.min })),
     setMin: min => setState(s => ({ ...s, min })),
     // A header click while the drawer is collapsed expands it and opens that group.
@@ -57,5 +62,5 @@ export function useFoundationsStore() {
     recordPass: (id, redo) => upd(id, r => withPass(r, redo)),
   }
 
-  return { state, rec, ...actions }
+  return { state: { ...state, theme }, rec, ...actions }
 }

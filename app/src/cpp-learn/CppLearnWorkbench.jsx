@@ -16,6 +16,7 @@ import { gradeRun, forbiddenHit } from './grade'
 import { attempt } from './attempt'
 import { checkView, runView } from './view'
 import { STAGES } from './lessons'
+import { shellIsActive } from '../settings/nav'
 
 const KIND = {
   concept: ['school', 'Concept'], predict: ['quiz', 'Predict'], fix: ['build', 'Make it compile'], program: ['terminal', 'Write the whole program'],
@@ -80,7 +81,7 @@ export default function CppLearnWorkbench({ lesson, next, redoMode, rec, theme, 
 
   useEffect(() => {
     const onKey = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); live.current.check?.() }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && shellIsActive()) { e.preventDefault(); live.current.check?.() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

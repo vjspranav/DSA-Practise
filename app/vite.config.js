@@ -28,9 +28,23 @@ function copyPyodide() {
   }
 }
 
+// Dev only: set DSA_DEV_API to the dev stack URL and VITE_API_URL=/api. The API sets host-only
+// cookies (no Domain, Secure only when APP_ORIGIN is https), so they stick to localhost.
+const devApi = process.env.DSA_DEV_API
+const apiProxy = devApi
+  ? {
+      '/api': {
+        target: devApi,
+        changeOrigin: true,
+        rewrite: path => path.replace(/^\/api/, ''),
+      },
+    }
+  : undefined
+
 export default defineConfig({
   plugins: [react(), copyPyodide()],
   server: {
+    proxy: apiProxy,
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless',

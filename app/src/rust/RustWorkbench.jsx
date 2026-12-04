@@ -15,6 +15,7 @@ import { assembleSource, forbiddenHit } from './grade'
 import { gradeReply, runOutput } from './evaluate'
 import { PlaygroundError, run as playground } from './playground'
 import { STAGES } from './lessons'
+import { shellIsActive } from '../settings/nav'
 
 const KIND = {
   concept: ['school', 'Concept'], predict: ['quiz', 'Predict'], fix: ['build', 'Make it compile'],
@@ -67,7 +68,7 @@ export default function RustWorkbench({ lesson, next, redoMode, rec, theme, stor
 
   useEffect(() => {
     const onKey = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); live.current.check?.() }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && shellIsActive()) { e.preventDefault(); live.current.check?.() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

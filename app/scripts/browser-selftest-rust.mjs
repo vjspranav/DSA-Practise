@@ -34,6 +34,7 @@ const evaluate = expression => new Promise(resolve => {
   ws.addEventListener('message', on)
   ws.send(JSON.stringify({ id: mine, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
 })
+await evaluate("localStorage.setItem('dsa-onboarded', '1')")   // onboarding would otherwise cover the app
 await evaluate('location.reload()')   // make sure the page loaded after the dev server was ready
 
 let state, seen = 0

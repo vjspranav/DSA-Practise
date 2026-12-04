@@ -1,4 +1,5 @@
 import { Brand, Group, Overall } from '../workbench/DrawerParts'
+import AccountRow from '../workbench/AccountRow'
 import { CAT_ICON, DIFF, askedOf } from './meta'
 
 function Item({ problem, status, current, onPick }) {
@@ -39,6 +40,7 @@ export default function ProblemsDrawer({ categories, problems, getStatus, curren
         <span>E M H = difficulty</span>
         <span>H / V / ★ = asked by Himali / VJS / bonus</span>
       </div>
+      <AccountRow />
     </aside>
   )
 }

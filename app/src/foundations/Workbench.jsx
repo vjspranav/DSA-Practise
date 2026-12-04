@@ -11,6 +11,7 @@ import { compile, exclusive, limitFor, runTest } from '../workbench/runner'
 import { vt } from '../workbench/motion'
 import { useHelpTabs, useLessonUi } from '../workbench/useHelp'
 import { STAGES } from '../data/foundations/index.js'
+import { shellIsActive } from '../settings/nav'
 
 const KIND = { program: 'Write the whole program', implement: 'Write the function', drill: 'Quick drill', bugfix: 'Find the bug' }
 const KIND_ICON = { program: 'terminal', implement: 'function', drill: 'bolt', bugfix: 'bug_report' }
@@ -44,7 +45,7 @@ export default function Workbench({ lesson, next, redoMode, rec, theme, store, o
 
   useEffect(() => {
     const onKey = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); live.current.check?.() }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && shellIsActive()) { e.preventDefault(); live.current.check?.() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

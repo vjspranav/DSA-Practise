@@ -51,13 +51,20 @@ async function waitFor(expr, ms = 60000) {
 // Fresh page with these localStorage entries, then the app opened (compiler ready) in 'ui' mode.
 async function openWith(entries) {
   await nav(`${BASE}/?blank`)
-  await ev(`localStorage.clear(); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
+  await ev(`localStorage.clear(); localStorage.setItem('dsa-onboarded', '1'); ${Object.entries(entries).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(typeof v === 'string' ? v : JSON.stringify(v))})`).join(';')}; 0`)
   await nav(`${BASE}/?cppLearnSelfTest=ui`)
   await waitFor('window.__cppLearnSelfTest?.ready === true', 90000)
 }
 const store = key => ev(`localStorage.getItem(${JSON.stringify(key)})`)
 const rec = async id => JSON.parse((await store('dsa-cpp-learn')) ?? '{}').lessons?.[id] ?? {}
-const pathTab = () => ev(`document.querySelector('.trk[aria-label="Learn or Revise"] [aria-selected="true"]')?.textContent ?? null`)
+// The drawer's track row says "C++ · Learn" or "C++ · Revise"; the path is switched from its menu.
+const pathTab = () => ev(`document.querySelector('.trkwrap .nm')?.textContent.split(' · ')[1] ?? null`)
+const choosePath = async name => {
+  await ev(`document.querySelector('.trkwrap .tr')?.click()`)
+  await sleep(450)
+  await ev(`[...document.querySelectorAll('.tmenu .sg button')].find(b => b.textContent === ${JSON.stringify(name)})?.click()`)
+  await sleep(500)
+}
 const clickText = (sel, text) => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => x.textContent.includes(${JSON.stringify(text)})); b?.click(); return !!b })()`)
 const clickCheck = () => clickText('.ed-h .btn.fill', 'Check my code')
 const resultsText = () => ev(`document.querySelector('.fold.open .res')?.textContent ?? ''`)
@@ -107,14 +114,14 @@ if (state?.done) {
   // ---- Case 4: Revise storage is byte-identical after passing a Learn lesson ----
   await openWith({ 'dsa-foundations': REVISE_PASSED, 'dsa-cpp-path': 'revise', 'dsa-cpp-learn': { last: sum.id, lessons: { [sum.id]: { code: sum.solution } } } })
   const before = await store('dsa-foundations')
-  await clickText('.trk[aria-label="Learn or Revise"] button', 'Learn')
+  await choosePath('Learn')
   await waitFor(`!!document.querySelector('.ed-h .btn.fill')`, 15000)
   await clickCheck()
   const passed = await waitFor(`!!JSON.parse(localStorage.getItem('dsa-cpp-learn') ?? '{}').lessons?.['${sum.id}']?.passedAt`, 60000)
   check('Learn: the reference solution passes in the UI', passed, await resultsText())
-  await clickText('.trk[aria-label="Learn or Revise"] button', 'Revise')
+  await choosePath('Revise')
   await waitFor(`!document.querySelector('.fnd.rs')`, 10000)
-  await clickText('.trk[aria-label="Learn or Revise"] button', 'Learn')
+  await choosePath('Learn')
   await waitFor(`!!document.querySelector('.fnd.rs')`, 10000)
   check('Revise storage (dsa-foundations) byte-identical after Learn', (await store('dsa-foundations')) === before, 'it changed')
 

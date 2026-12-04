@@ -6,6 +6,7 @@ import Onward from '../workbench/Onward'
 import { ResultsBody } from '../workbench/Results'
 import Description from './Description'
 import { runProblem } from './runProblem'
+import { shellIsActive } from '../settings/nav'
 
 const LANGS = [['cpp', 'C++'], ['python', 'Python']]
 const LANG_NAME = { cpp: 'C++14', python: 'Python 3 (Pyodide)' }
@@ -29,7 +30,7 @@ export default function ProblemWorkbench({
 
   useEffect(() => {
     const onKey = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); live.current.submit?.() }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && shellIsActive()) { e.preventDefault(); live.current.submit?.() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

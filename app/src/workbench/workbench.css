@@ -179,12 +179,41 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 }
 
 /* Track selector under the Foundations | Problems switch, per-kind lesson markers and the drawer legend. */
-.fnd .trk { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 4px 12px; }
-.fnd .trk button { height: 30px; border-radius: 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--sub); background: var(--card2); }
-.fnd .trk button:hover { color: var(--text); }
-.fnd .trk button.on { background: var(--pri-c); color: var(--on-pri-c); }
-.fnd.min .trk { grid-template-columns: 1fr; margin: 0 0 8px; }
-.fnd.min .trk button { font-size: 12px; }
+/* track row and grouped menu */
+.fnd .trkwrap { position: relative; margin: 0 4px 12px; }
+.fnd .tr { display: flex; flex-direction: column; gap: 7px; width: 100%; background: var(--card); box-shadow: var(--elev); border-radius: 8px; padding: 8px 12px 9px; transition: background .2s; }
+.fnd .tr:hover { background: var(--card2); }
+.fnd .tr .l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fnd .tr .nm { font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.fnd .tr .ct { margin-left: auto; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
+.fnd .tr .ms { font-size: 18px; color: var(--sub); transition: transform .3s var(--ease); }
+.fnd .tr[aria-expanded=true] .ms { transform: rotate(180deg); }
+.fnd .tr .bar-track { height: 3px; }
+.fnd .tmenu { position: fixed; top: 0; left: 0; width: 300px; overflow-y: auto; overscroll-behavior: contain; z-index: 45; padding: 6px; box-shadow: var(--float); border: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top left; pointer-events: none; transition: opacity .2s, transform .3s var(--ease), visibility 0s .3s; }
+.fnd .tmenu.open { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .2s, transform .3s var(--ease); }
+.fnd .tg { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 11px 12px 11px 16px; border-radius: 8px; cursor: pointer; transition: background .15s; }
+.fnd .tg + .tg { margin-top: 2px; }
+.fnd .tg:hover { background: rgba(120, 140, 180, .09); }
+.fnd .tg.on::before { content: ''; position: absolute; left: 3px; top: 11px; bottom: 11px; width: 3px; border-radius: 2px; background: var(--pri); }
+.fnd .tg .h { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.fnd .tg-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 30px; border-radius: 6px; }
+.fnd .tg .ms { font-size: 18px; color: var(--sub); }
+.fnd .tg b { font-weight: 600; font-size: 14px; }
+.fnd .tg .ms.ck { color: var(--pri); margin-left: -2px; }
+.fnd .tg .p { font-size: 12px; color: var(--sub); padding-left: 26px; line-height: 1.4; }
+.fnd .sg { margin-left: auto; display: inline-grid; grid-auto-flow: column; gap: 2px; background: var(--card2); border-radius: 6px; padding: 2px; }
+.fnd .sg button { height: 26px; padding: 0 11px; border-radius: 5px; font-size: 12.5px; font-weight: 600; color: var(--sub); text-align: center; }
+.fnd .sg button:hover { color: var(--text); }
+.fnd .sg button.on { background: var(--pri); color: var(--on-pri); }
+.fnd .tfoot { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin-top: 4px; padding: 0 12px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; font-size: 12.5px; color: var(--sub); transition: background .15s, color .15s; }
+.fnd .tfoot:hover { background: rgba(120, 140, 180, .09); color: var(--text); }
+.fnd .tfoot .ms { font-size: 16px; }
+.fnd .tr-ico { display: none; }
+.fnd.min .trkwrap { margin: 0 0 8px; display: grid; place-items: center; }
+.fnd.min .tr { display: none; }
+.fnd.min .tr-ico { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 8px; background: var(--card); box-shadow: var(--elev); transition: background .2s; }
+.fnd.min .tr-ico:hover { background: var(--card2); }
+.fnd.min .tr-ico .ms { color: var(--pri); }
 .fnd.min .legend { display: none; }
 .fnd .item .kind { font-size: 16px; color: var(--sub); opacity: .85; }
 .fnd .item.on .kind { color: var(--on-pri-c); }
@@ -220,6 +249,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd .bk-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; text-align: left; color: var(--text); }
 .fnd .bk-item:hover { background: var(--card2); }
 .fnd .bk-item .ms { font-size: 20px; color: var(--pri); }
+.fnd .bk-sep { height: 1px; background: var(--line); margin: 4px 8px; }
 .fnd .bk-confirm { padding: 8px 8px 4px; }
 .fnd .bk-confirm p, .fnd .bk-err, .fnd .bk-note { margin: 0; line-height: 1.4; }
 .fnd .bk-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -228,3 +258,23 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .fnd[data-theme=dark] .bk-err { color: #f2b8b5; }
 .fnd .bk-note { color: var(--sub); }
 .fnd .bk-item.theme .ms { vertical-align: middle; margin-right: 12px; }
+
+/* account row at the bottom of the drawer (shown only when the app has a server) */
+.fnd .acct { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; width: 100%; font-size: 13px; text-align: left; flex: none; transition: background .2s, border-radius .2s; }
+.fnd .acct:hover { background: var(--card2); border-radius: 8px; }
+.fnd .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--pri-c); color: var(--on-pri-c); display: grid; place-items: center; font-weight: 600; font-size: 13.5px; flex: none; overflow: hidden; }
+.fnd .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fnd .avatar.out { background: var(--card2); color: var(--sub); }
+.fnd .acct-tx { min-width: 0; }
+.fnd .acct b { font-weight: 500; display: block; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fnd .acct small { color: var(--sub); font-size: 12px; display: flex; align-items: center; gap: 4px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fnd .acct small .ms { font-size: 13px; }
+.fnd .acct-st.ok .ms { color: var(--ok); }
+.fnd .acct-st.warn .ms { color: var(--sub); }
+.fnd .acct-st.bad .ms { color: var(--bad); }
+.fnd .acct-st.busy .ms { color: var(--pri); }
+.fnd .ms.spin { animation: acct-spin 1.1s linear infinite; }
+@keyframes acct-spin { to { transform: rotate(360deg); } }
+.fnd.min .acct { justify-content: center; padding: 8px 0; }
+.fnd.min .acct-tx { display: none; }
+@media (prefers-reduced-motion: reduce) { .fnd .ms.spin { animation: none; } }

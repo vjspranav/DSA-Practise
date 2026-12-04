@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { notifyStorage } from '../sync/notify'
 import { STAGES, LESSONS } from './lessons'
 import { blankRec, enteringRedo, withCode, withMiss, withPass } from '../workbench/progress'
 
@@ -29,7 +30,7 @@ export function useRustStore(prefs) {
   const [state, setState] = useState(load)
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); notifyStorage() } catch { /* storage full or blocked */ }
   }, [state])
 
   const rec = useCallback(id => ({ ...blankRec(), ...state.lessons[id] }), [state.lessons])

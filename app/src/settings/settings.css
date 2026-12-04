@@ -1,0 +1,97 @@
+/* Settings page: full-page two-pane view over the app. Tokens come from .fnd (workbench.css); classes are st-* so
+   nothing here touches the shell. Visual reference: docs/mockups/v7/onboard-settings.html #settings. */
+.fnd.st { display: flex; flex-direction: column; z-index: 60; grid-template-columns: none; transition: none; animation: st-in .45s var(--ease); }
+@keyframes st-in { from { transform: translateY(14px); } to { transform: none; } }
+.fnd.st h2 { font-size: 18px; font-weight: 600; }
+.fnd.st h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.fnd.st .btn.ghost { border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.fnd.st .btn.ghost:hover { background: var(--card2); }
+.fnd.st .btn.sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+.fnd.st .btn[disabled] { opacity: .45; pointer-events: none; }
+.fnd.st .st-hdr { height: 56px; flex: none; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.fnd.st .st-grow { flex: 1; min-width: 0; }
+.fnd.st .st-view { flex: 1; overflow: auto; }
+.fnd.st .st-wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; max-width: 940px; margin: 0 auto; padding: 24px 24px 40px; }
+.fnd.st .st-nav { display: flex; flex-direction: column; gap: 2px; align-self: start; position: sticky; top: 0; }
+.fnd.st .st-mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 8px; transition: background .2s; }
+.fnd.st .st-mi b { font-weight: 500; }
+.fnd.st .st-mi:hover { background: var(--card2); }
+.fnd.st .st-mi.on { background: var(--pri-c); color: var(--on-pri-c); }
+.fnd.st .st-pane { display: flex; flex-direction: column; gap: 14px; min-width: 0; animation: st-pane .35s var(--ease); }
+@keyframes st-pane { from { transform: translateY(6px); } to { transform: none; } }
+.fnd.st .st-pad { padding: 20px; }
+.fnd.st .st-sub { color: var(--sub); }
+.fnd.st .st-small { font-size: 13.5px; }
+.fnd.st .st-lead { margin: 2px 0 8px; }
+.fnd.st .st-mt { margin-top: 10px; }
+
+.fnd.st .st-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 16px 0; border-top: 1px solid var(--line); }
+.fnd.st h3 + .st-row { border-top: 0; padding-top: 8px; }
+.fnd.st .st-tx { flex: 1 1 240px; min-width: 0; }
+.fnd.st .st-tx b { font-weight: 600; display: block; }
+.fnd.st .st-tx span { color: var(--sub); font-size: 13.5px; display: block; }
+.fnd.st .st-ctl { flex: 0 0 auto; max-width: 100%; }
+.fnd.st .st-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fnd.st .st-opt { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; transition: background .2s, border-color .2s, color .2s; display: inline-flex; align-items: baseline; gap: 6px; }
+.fnd.st .st-opt:hover { background: var(--card2); }
+.fnd.st .st-opt.on { background: var(--pri-c); color: var(--on-pri-c); border-color: transparent; font-weight: 500; }
+.fnd.st .st-opt small { font-size: 11.5px; font-weight: 500; opacity: .75; }
+.fnd.st .st-sw { width: 46px; height: 28px; border-radius: 14px; background: var(--card2); border: 2px solid var(--sub); position: relative; transition: background .25s, border-color .25s; flex: none; }
+.fnd.st .st-sw::after { content: ''; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--sub); transition: transform .3s var(--ease), background .25s, width .2s, height .2s, top .2s; }
+.fnd.st .st-sw.on { background: var(--pri); border-color: var(--pri); }
+.fnd.st .st-sw.on::after { transform: translateX(18px); background: var(--on-pri); width: 18px; height: 18px; top: 2px; left: 3px; }
+
+.fnd.st .st-lang { border-top: 1px solid var(--line); padding: 16px 0 0; margin-top: 12px; }
+.fnd.st .st-lh { display: flex; align-items: center; gap: 12px; }
+.fnd.st .st-lh b { font-weight: 600; }
+.fnd.st .st-ic { width: 36px; height: 36px; border-radius: 8px; background: var(--pri-c); color: var(--on-pri-c); display: grid; place-items: center; transition: background .25s, color .25s; }
+.fnd.st .st-lang.off .st-ic { background: var(--card2); color: var(--sub); }
+.fnd.st .st-mv { display: flex; gap: 2px; }
+.fnd.st .st-mv button { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--sub); }
+.fnd.st .st-mv button:hover { background: var(--card2); color: var(--text); }
+.fnd.st .st-mv button[disabled] { opacity: .3; pointer-events: none; }
+.fnd.st .st-lh + .st-row { border-top: 0; padding-top: 10px; }
+.fnd.st .st-lang .st-row:last-child { padding-bottom: 12px; }
+
+.fnd.st .st-req { display: flex; flex-direction: column; gap: 10px; }
+.fnd.st .st-req textarea { font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 76px; resize: vertical; width: 100%; }
+.fnd.st .st-req textarea:focus { outline: 2px solid var(--pri); outline-offset: 1px; }
+.fnd.st .st-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fnd.st .st-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--card2); font-size: 13.5px; }
+.fnd.st .st-note .ms { color: var(--pri); }
+.fnd.st .st-note.ok { background: var(--pri-c); color: var(--on-pri-c); margin-top: 0; }
+.fnd.st .st-note.ok .ms { color: var(--on-pri-c); }
+.fnd.st .st-quote { opacity: .85; }
+.fnd.st .st-err { margin: 8px 0 0; font-size: 13.5px; color: var(--bad); }
+
+.fnd.st .st-acct { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.fnd.st .st-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--pri-c); color: var(--on-pri-c); display: grid; place-items: center; font-weight: 600; font-size: 21px; flex: none; }
+.fnd.st .st-avatar.out { background: var(--card2); color: var(--sub); }
+.fnd.st .st-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.fnd.st .st-signbtn { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 500; color: var(--text); text-decoration: none; transition: background .2s; }
+.fnd.st .st-signbtn:hover { background: var(--card2); }
+
+@media (max-width: 720px) {
+  .fnd.st .st-wrap { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 32px; gap: 14px; }
+  .fnd.st .st-nav { flex-direction: row; overflow-x: auto; position: static; }
+  .fnd.st .st-mi { width: auto; white-space: nowrap; padding: 8px 12px; }
+  .fnd.st .st-signs { grid-template-columns: 1fr; }
+}
+
+.fnd.st .st-avatar { overflow: hidden; }
+.fnd.st .st-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fnd.st .st-signbtn { gap: 10px; }
+.fnd.st .st-signbtn svg { width: 20px; height: 20px; fill: currentColor; }
+.fnd.st .st-grow { flex: 1 1 200px; min-width: 0; }
+.fnd.st .st-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--card2); font-size: 12.5px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.fnd.st .st-chip .ms { font-size: 16px; }
+.fnd.st .st-chip.ok { background: var(--ok-c); color: var(--ok); }
+.fnd.st .st-chip.bad { background: var(--bad-c); color: var(--bad); }
+.fnd.st .st-chip.busy { background: var(--pri-c); color: var(--on-pri-c); }
+.fnd.st .st-note.warn .ms { color: var(--bad); }
+.fnd.st .st-dev { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.fnd.st .st-dev:first-of-type { border-top: 0; }
+.fnd.st .st-dev .ms { color: var(--sub); }
+.fnd.st .ms.spin { animation: acct-spin 1.1s linear infinite; }
+.fnd.st .btn.danger { color: var(--bad); border: 1px solid var(--line); background: var(--card); }
+.fnd.st a.btn { text-decoration: none; }

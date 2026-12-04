@@ -22,12 +22,10 @@ const legend = (
 
 // The Learn path of the C++ track: its own progress store, the shared Track frame, the Learn workbench.
 // It reuses the Rust track's look (shell class `rs`), so the two teach-first tracks stay one design.
-export default function CppLearnTrack({ prefs, onMode, onTrack, path, onPath }) {
+export default function CppLearnTrack({ prefs, onMode, onPick, path }) {
   const store = useCppLearnStore(prefs)
-  const done = LESSONS.filter(l => store.rec(l.id).passedAt).length
   const drawerProps = {
-    track: 'cpp', onTrack, path, onPath, className: 'wrap', legend, emptyText: 'Lessons are on the way',
-    overall: `C++ · ${done} of ${LESSONS.length} done`,
+    track: 'cpp', path, onTrackPick: onPick, className: 'wrap', legend, emptyText: 'Lessons are on the way',
     stageArt: s => <span className="art ic"><span className="ms">{STAGE_ICON[s.id] ?? 'code'}</span></span>,
     markOf: l => MARKS[l.kind],
   }
