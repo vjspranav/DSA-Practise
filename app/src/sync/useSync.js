@@ -107,14 +107,20 @@ function Live({ children }) {
 
   // Local changes push after 3 s; coming back to the tab pulls; leaving it applies any waiting reload.
   useEffect(() => {
-    const onStore = () => { if (canSync()) client.schedulePush() }
+    let timer = null
+    // Debounced push goes through syncNow so a pull that applies remote changes dispatches dsa-sync-applied / schedules a reload.
+    const onStore = () => {
+      if (!canSync()) return
+      clearTimeout(timer)
+      timer = setTimeout(() => { timer = null; syncNow('push').catch(() => {}) }, 3000)
+    }
     const onVis = () => {
       if (document.visibilityState === 'visible') { if (canSync()) syncNow('visible') }
       else if (pendingReload.current) { pendingReload.current = false; reload() }
     }
     window.addEventListener('dsa-storage', onStore)
     document.addEventListener('visibilitychange', onVis)
-    return () => { window.removeEventListener('dsa-storage', onStore); document.removeEventListener('visibilitychange', onVis) }
+    return () => { clearTimeout(timer); window.removeEventListener('dsa-storage', onStore); document.removeEventListener('visibilitychange', onVis) }
   }, [client, syncNow, reload])
 
   const signIn = useCallback((provider, returnPath = '/?settings=sync') => { window.location.assign(api.signInUrl(provider, returnPath)) }, [])

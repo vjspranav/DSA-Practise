@@ -490,6 +490,12 @@ const pushed = await (async () => { const end = Date.now() + 9000; while (Date.n
 check('local change: pushed to the account after a wait of about 3 s', pushed && Date.now() - t0 >= 2800 && !!FS.keys['dsa-status'], `${Date.now() - t0}ms`)
 check('local change: only changed keys are sent', JSON.stringify(Object.keys(FS.log.find(l => l.method === 'PUT')?.body?.changes ?? {})) === '["dsa-status"]', JSON.stringify(FS.log.find(l => l.method === 'PUT')?.body?.changes && Object.keys(FS.log.find(l => l.method === 'PUT').body.changes)))
 
+// debounced pass applies a newer remote settings change without a reload
+await ev(`window.__m2 = 1; 0`)
+FS.keys['dsa-settings'] = { value: { v: 1, theme: 'dark' }, rev: 99, at: Date.now() + 5000 }
+await ev(`localStorage.setItem('dsa-status', JSON.stringify({ p2: { v: 'complete', at: Date.now() } })); window.dispatchEvent(new Event('dsa-storage')); 0`)
+check('debounced pass: a newer remote theme is applied via syncNow, no reload', await waitFor(`JSON.parse(localStorage.getItem('dsa-settings') || '{}').theme === 'dark'`, 9000) && (await ev(`window.__m2`)) === 1)
+
 // Settings: account, devices, sign out
 await click('.acct'); await sleep(500)
 check('settings: account card shows the name, provider and devices list', await ev(`(t => /Ada/.test(t) && /Signed in with GitHub/.test(t) && /Safari on iOS/.test(t))(document.querySelector('.st-pane')?.textContent ?? '')`))
