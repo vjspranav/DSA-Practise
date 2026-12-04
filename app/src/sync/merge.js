@@ -53,6 +53,14 @@ export function mergeLesson(a, b) {
     out.redo = src.redo ?? null
     out.redoPassed = !!(src.redoPassed)
   }
+  // Entering a redo resets the redo buffer on purpose (progress.js stamps redoEpoch). The later reset wins as a group,
+  // so the never-drop-code guard above does not resurrect the abandoned buffer.
+  const ea = a.redoEpoch ?? 0, eb = b.redoEpoch ?? 0
+  if (ea !== eb) {
+    const w = ea > eb ? a : b
+    out.redoCode = w.redoCode ?? null; out.redoMisses = w.redoMisses ?? 0; out.redoPassed = !!w.redoPassed
+    out.redoEpoch = Math.max(ea, eb)
+  }
   const at = Math.max(atOf(a), atOf(b))
   if (at) out.at = at
   return out
@@ -78,7 +86,7 @@ function mergeEntryValue(newer, older) {
     for (const k of Object.keys(out)) out[k] = mergeCode(newer[k], older[k])
     return out
   }
-  return empty(newer) && !empty(older) ? older : newer
+  return newer   // dsa-status: plain newer-wins, so clearing a status sticks
 }
 
 export function mergeEntries(a, b) {
@@ -87,6 +95,7 @@ export function mergeEntries(a, b) {
   for (const id of new Set([...Object.keys(ea), ...Object.keys(eb)])) {
     if (!(id in ea)) { out[id] = eb[id]; continue }
     if (!(id in eb)) { out[id] = ea[id]; continue }
+    if (same(ea[id], eb[id])) { out[id] = ea[id]; continue }   // idempotent, keeps a legacy bare shape untouched
     const [n, o] = pickNewer(ea[id], eb[id], entryAt(ea[id]), entryAt(eb[id]))
     out[id] = { v: mergeEntryValue(entryValue(n), entryValue(o)), at: Math.max(entryAt(ea[id]), entryAt(eb[id])) }
   }

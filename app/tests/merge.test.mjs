@@ -125,8 +125,43 @@ test('legacy dsa-code (plain lang map, no at) merges without loss', () => {
   assert.equal(m.p1.v.cpp, 'b'); assert.deepEqual(m.p2, { python: 'q' })
 })
 
-test('status is never lost to an empty value', () => {
-  assert.equal(mergeEntries({ p: { v: 'complete', at: 1 } }, { p: { v: null, at: 2 } }).p.v, 'complete')
+test('clearing a status sticks: newer null beats older value', () => {
+  assert.equal(mergeEntries({ p: { v: 'revise', at: 1 } }, { p: { v: null, at: 2 } }).p.v, null)
+  assert.equal(mergeEntries({ p: { v: null, at: 2 } }, { p: { v: 'revise', at: 1 } }).p.v, null)
+  assert.equal(mergeKey('dsa-status', { value: { p: { v: 'revise', at: 1 } }, at: 1 }, { value: { p: { v: null, at: 2 } }, at: 2 }).p.v, null)
+})
+
+test('entering redo stamps a reset and the reset survives a merge', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/workbench/progress.js', import.meta.url), 'utf8')
+  const line = src.split('\n').find(l => l.includes('return fresh ?'))
+  assert.match(line, /redoEpoch: now\(\)/); assert.match(line, /at: now\(\)/)   // enteringRedo's reset record carries both stamps
+  const before = rec({ passedAt: 100, redo: { dueAt: 5, step: 0 }, redoCode: 'old attempt', redoMisses: 2, redoPassed: true, at: 10 })
+  const after = { ...before, redoCode: null, redoMisses: 0, redoPassed: false, redoEpoch: 20, at: 20 }   // what enteringRedo returns
+  for (const m of [mergeLesson(before, after), mergeLesson(after, before)]) {
+    assert.equal(m.redoCode, null); assert.equal(m.redoMisses, 0); assert.equal(m.redoPassed, false); assert.equal(m.passedAt, 100)
+  }
+})
+
+test('mergeEntries is commutative and idempotent, including equal-at ties', () => {
+  const x = { p1: { v: { cpp: 'a' }, at: 5 }, p2: { v: 'complete', at: 3 }, p3: 'legacy' }
+  const y = { p1: { v: { cpp: 'b', py: 'q' }, at: 5 }, p2: { v: null, at: 3 }, p4: { v: 'x', at: 1 } }
+  assert.deepEqual(mergeEntries(x, y), mergeEntries(y, x))
+  const m = mergeEntries(x, y)
+  assert.deepEqual(mergeEntries(m, m), m)
+  assert.deepEqual(mergeEntries(m, x), mergeEntries(x, m))
+})
+
+test('mergeKey is commutative and idempotent', () => {
+  const l = { value: { open: 'a', lessons: { l1: rec({ passedAt: 1, code: 'x', at: 2 }) } }, at: 7 }
+  const r = { value: { open: 'b', lessons: { l1: rec({ code: 'y', at: 2, misses: 3 }), l2: rec({ passedAt: 4 }) } }, at: 7 }
+  for (const k of ['dsa-foundations', 'dsa-settings']) {
+    assert.deepEqual(mergeKey(k, l, r), mergeKey(k, r, l))
+    const m = mergeKey(k, l, r)
+    assert.deepEqual(mergeKey(k, { value: m, at: 7 }, { value: m, at: 7 }), m)
+  }
+  const e1 = { value: { p: { v: { cpp: 'a' }, at: 1 } }, at: 1 }, e2 = { value: { p: { v: { cpp: 'b' }, at: 1 } }, at: 1 }
+  assert.deepEqual(mergeKey('dsa-code', e1, e2), mergeKey('dsa-code', e2, e1))
 })
 
 test('settings whole key: newer at wins', () => {

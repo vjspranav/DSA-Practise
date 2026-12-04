@@ -20,7 +20,7 @@ export const withMiss = (r, redo) => (redo ? { ...r, redoMisses: r.redoMisses + 
 // Opening a due lesson from "Write again": a fresh buffer unless one is already in progress.
 export function enteringRedo(r) {
   const fresh = r.redoPassed || r.redoCode == null
-  return fresh ? { ...r, redoCode: null, redoMisses: 0, redoPassed: false } : r
+  return fresh ? { ...r, redoCode: null, redoMisses: 0, redoPassed: false, redoEpoch: now(), at: now() } : r
 }
 
 // A pass. The first pass schedules the first redo; a redo pass schedules the next one.
