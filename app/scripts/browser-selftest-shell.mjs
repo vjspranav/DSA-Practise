@@ -87,6 +87,9 @@ ws.addEventListener('message', e => { try { const m = JSON.parse(e.data); if (m.
 await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true })
 const REVISE_50 = { lessons: Object.fromEntries(REVISE.slice(0, 50).map(l => [l.id, { passedAt: 1700000000000 }])), last: REVISE[50].id, open: {} }
 
+// ONLY=account skips everything before the accounts and sync section (fast iteration)
+const ONLY = process.env.ONLY ?? ''
+if (!ONLY) {
 await obOpen()
 check('first visit: the welcome heading shows', await ev(`document.querySelector('.fnd.ob h1')?.textContent`) === "Welcome. Let's set things up.")
 check('first visit: four steps listed, the first current, Next disabled', await ev(`document.querySelectorAll('.ob-steps li').length === 4 && document.querySelector('.ob-steps li.on')?.textContent.includes('What to do') && document.querySelector('.ob-nav .btn.fill').disabled`))
@@ -426,6 +429,7 @@ check('problems: there is no track row', await ev(`!document.querySelector('.trk
 
 check('signed out build: no account row without VITE_API_URL', await ev(`!document.querySelector('.acct')`))
 
+}
 // ---- accounts and sync (fake API) ----
 const R = REVISE.map(l => l.id)
 const at0 = 1700000000000
@@ -545,7 +549,7 @@ const nFiles = () => dlDone
   const l = (await lsJson('dsa-foundations'))?.lessons ?? {}
   check('onboarding both: this browser now holds only the account progress', !!l[R[1]] && !l[R[0]])
   await obBtn('Finish'); await sleep(2500)
-  check('onboarding both: finishing keeps the account progress and records onboarded', (await store('dsa-onboarded')) === '1' && FS.user.onboarded === true && Object.keys((await lsJson('dsa-foundations'))?.lessons ?? {}).join() === R[1], `${await store('dsa-onboarded')} ${FS.user.onboarded}`)
+  check('onboarding both: finishing keeps the account progress and records onboarded', (await store('dsa-onboarded')) === '1' && FS.user.onboarded === true && Object.keys((await lsJson('dsa-foundations'))?.lessons ?? {}).join() === R[1], `${await store('dsa-onboarded')} ${FS.user.onboarded} lessons=${Object.keys((await lsJson('dsa-foundations'))?.lessons ?? {}).join()} R0=${R[0]} R1=${R[1]} log=${JSON.stringify(FS.log.map(l => `${l.method} ${l.path}${l.body ? ' ' + JSON.stringify(l.body).slice(0, 200) : ''}`))}`)
 }
 {
   // both sides, Use this browser: asks first, downloads the account's backup, overwrites the account
