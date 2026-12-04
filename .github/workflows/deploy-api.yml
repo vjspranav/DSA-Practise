@@ -1,0 +1,64 @@
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'api/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install and test API
+        working-directory: api
+        run: |
+          npm ci
+          npm test
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Set up SAM
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Build
+        run: sam build -t infra/template.yaml
+
+      - name: Deploy prod
+        run: >
+          sam deploy
+          --stack-name dsa-api-prod
+          --s3-bucket dsa-sam-artifacts-103258300679-ap-south-1
+          --s3-prefix dsa-api-prod
+          --region ap-south-1
+          --capabilities CAPABILITY_IAM
+          --parameter-overrides Stage=prod ApiDomain=dsa-api.vjspranav.dev AppOrigin=https://dsa.vjspranav.dev
+          --no-fail-on-empty-changeset
+          --no-confirm-changeset

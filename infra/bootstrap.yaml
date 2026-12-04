@@ -212,16 +212,6 @@ Resources:
                   - dynamodb:TagResource
                   - dynamodb:UntagResource
                 Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/dsa*
-              - Sid: AcmCertificates
-                Effect: Allow
-                Action:
-                  - acm:RequestCertificate
-                  - acm:DeleteCertificate
-                  - acm:DescribeCertificate
-                  - acm:AddTagsToCertificate
-                  - acm:RemoveTagsFromCertificate
-                  - acm:ListTagsForCertificate
-                Resource: '*'
               - Sid: LogGroups
                 Effect: Allow
                 Action:

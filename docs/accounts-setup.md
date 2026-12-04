@@ -1,8 +1,10 @@
 # Accounts backend: owner setup
 
-Already done for you: SAM CLI installed, stack `dsa-bootstrap` deployed in ap-south-1 (GitHub OIDC provider, deploy role
-`dsa-github-deploy`, artifacts bucket `dsa-sam-artifacts-103258300679-ap-south-1`), and the session keys
-`/dsa/dev/session-key` and `/dsa/prod/session-key` created in SSM. What remains is manual.
+Done once, nothing to repeat: SAM CLI installed, stacks `dsa-bootstrap` (OIDC provider, deploy role
+`dsa-github-deploy`, artifacts bucket `dsa-sam-artifacts-103258300679-ap-south-1`) and `dsa-cert` (the API certificate)
+deployed in ap-south-1, session keys created in SSM, the OAuth apps and Google client created, all SSM parameters
+stored, and the repo variable `AWS_DEPLOY_ROLE_ARN` set. Sections 1 to 4 below are kept as a record. What remains is
+sections 5 to 7.
 
 Setup for every command below:
 
@@ -11,7 +13,7 @@ export PATH="$HOME/.local/bin:$PATH"
 export AWS_REGION=ap-south-1
 ```
 
-## 1. GitHub OAuth Apps (two)
+## 1. GitHub OAuth Apps (two) (done once)
 
 Create both at https://github.com/settings/developers (OAuth Apps, New OAuth App).
 
@@ -22,7 +24,7 @@ Create both at https://github.com/settings/developers (OAuth Apps, New OAuth App
 
 On each app, click Generate a new client secret and keep the page open until step 3 is done.
 
-## 2. Google OAuth client
+## 2. Google OAuth client (done once)
 
 1. Open https://console.cloud.google.com/apis/credentials in a project (create one if needed).
 2. OAuth consent screen: User type External, set the app name and your support email, add scopes `openid`, `email`,
@@ -32,7 +34,7 @@ On each app, click Generate a new client secret and keep the page open until ste
    - Authorized redirect URIs: `https://dsa-api.vjspranav.dev/auth/google/callback` and
      `http://localhost:5173/api/auth/google/callback`
 
-## 3. Store ids and secrets in SSM
+## 3. Store ids and secrets in SSM (done once)
 
 `read -s` keeps secrets out of shell history and the screen. Run each block, paste the value when prompted, press Enter.
 
@@ -59,7 +61,7 @@ aws ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Valu
 
 Expected: `session-key`, `github-id`, `github-secret`, `google-id`, `google-secret` under both `/dsa/prod/` and `/dsa/dev/`.
 
-## 4. GitHub repo variable for the deploy role
+## 4. GitHub repo variable for the deploy role (done once)
 
 ```sh
 gh variable set AWS_DEPLOY_ROLE_ARN --repo vjspranav/DSA-Practise --body arn:aws:iam::103258300679:role/dsa-github-deploy
@@ -68,32 +70,39 @@ gh variable set AWS_DEPLOY_ROLE_ARN --repo vjspranav/DSA-Practise --body arn:aws
 The role trusts only `repo:vjspranav/DSA-Practise:ref:refs/heads/main`. The SAM artifacts bucket for
 `sam deploy --s3-bucket` is `dsa-sam-artifacts-103258300679-ap-south-1`.
 
-## 5. DNS at Namecheap
+## 5. First prod deploy, then DNS at Namecheap
 
-The domain's nameservers are `registrar-servers.com`, so records go in Namecheap, Domain List, Manage, Advanced DNS.
-The values come from the prod stack, so do this after the first prod deploy (the deploy workflow, or `sam deploy` from
-`infra/`). The certificate stays Pending until the validation record exists, so the first deploy waits; add the record
-while it waits.
+Push to `main` (the `Deploy API` workflow runs on changes under `infra/` or `api/`), or run it from the Actions tab
+(workflow_dispatch). Locally, `cd infra && sam build -t template.yaml && sam deploy --config-env prod` does the same,
+and `sam deploy --config-env dev` deploys the dev stack `dsa-api-dev`.
 
-1. ACM validation CNAME. Read it from the certificate (the Host and Value shown are full names; in Namecheap drop the
-   trailing `.vjspranav.dev` from the Host, and keep the trailing dot off the Value if Namecheap rejects it):
+The certificate already exists (stack `dsa-cert`), so the prod deploy does not wait on DNS validation. After it
+finishes, read the target and add the record in Namecheap, Domain List, Manage, Advanced DNS (the domain's nameservers
+are `registrar-servers.com`):
 
-   ```sh
-   CERT=$(aws cloudformation describe-stack-resources --stack-name <prod-stack-name> --query "StackResources[?ResourceType=='AWS::CertificateManager::Certificate'].PhysicalResourceId" --output text)
-   aws acm describe-certificate --certificate-arn "$CERT" --query "Certificate.DomainValidationOptions[0].ResourceRecord"
-   ```
+```sh
+aws cloudformation describe-stacks --stack-name dsa-api-prod --query "Stacks[0].Outputs"
+```
 
-   Add a CNAME with that Name as Host and that Value as target.
-2. API CNAME: Host `dsa-api`, type CNAME, target the API Gateway regional domain name from the stack outputs:
+Add a CNAME: Host `dsa-api`, Value the `CustomDomainTarget` output. Allow a few minutes for DNS.
 
-   ```sh
-   aws cloudformation describe-stacks --stack-name <prod-stack-name> --query "Stacks[0].Outputs"
-   ```
+## 6. Turn on the account UI
 
-Replace `<prod-stack-name>` with the stack name the deploy workflow uses (it must start with `dsa-`).
+The Pages build reads the repo variable `VITE_API_URL`. While it is unset the account UI stays hidden. Set it only
+once the API answers (step 7), then re-run the Pages deploy (push to `main` or run `Deploy to GitHub Pages`):
 
-## 6. Verify
+```sh
+gh variable set VITE_API_URL --repo vjspranav/DSA-Practise --body https://dsa-api.vjspranav.dev
+```
+
+## 7. Verify
 
 ```sh
 curl -i https://dsa-api.vjspranav.dev/me        # expect 401
 ```
+
+## Local dev against the dev stack
+
+Deploy the dev stack (`cd infra && sam build -t template.yaml && sam deploy --config-env dev`), take its API URL from
+the stack outputs, then in `app/` copy `.env.example` to `.env.local` and run
+`DSA_DEV_API=<dev api url> npm run dev`. Vite proxies `/api` to it, so cookies stay on `localhost:5173`.

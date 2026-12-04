@@ -1,0 +1,21 @@
+version = 0.1
+
+[prod.deploy.parameters]
+stack_name = "dsa-api-prod"
+s3_bucket = "dsa-sam-artifacts-103258300679-ap-south-1"
+s3_prefix = "dsa-api-prod"
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+fail_on_empty_changeset = false
+parameter_overrides = "Stage=prod ApiDomain=dsa-api.vjspranav.dev AppOrigin=https://dsa.vjspranav.dev"
+
+[dev.deploy.parameters]
+stack_name = "dsa-api-dev"
+s3_bucket = "dsa-sam-artifacts-103258300679-ap-south-1"
+s3_prefix = "dsa-api-dev"
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+fail_on_empty_changeset = false
+parameter_overrides = "Stage=dev AppOrigin=http://localhost:5173"
