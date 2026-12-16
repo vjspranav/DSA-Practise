@@ -66,7 +66,7 @@ const choosePath = async name => {
   await sleep(500)
 }
 const clickText = (sel, text) => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => x.textContent.includes(${JSON.stringify(text)})); b?.click(); return !!b })()`)
-const clickCheck = () => clickText('.ed-h .btn.fill', 'Check my code')
+const clickCheck = () => clickText('.ed-h .btn.fill', 'Submit')
 const resultsText = () => ev(`document.querySelector('.fold.open .res')?.textContent ?? ''`)
 
 const sum = LESSONS.find(l => l.kind === 'program')

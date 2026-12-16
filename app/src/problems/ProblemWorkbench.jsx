@@ -86,8 +86,8 @@ export default function ProblemWorkbench({
               mode: 'problems', language, title: problem.title, statement: problem.description, constraints: problem.constraints,
               examples: problem.examples, kind: problem.difficulty, code, results: res, reference: null, preset,
             })} />
-            <button className={`btn text${busy}`} onClick={() => run('run')} title="Run the first example"><span className="ms fill">play_arrow</span>Run</button>
-            <button className={`btn fill${busy}`} onClick={() => run('submit')} title="Ctrl or Cmd + Enter">Submit<kbd>⌘↵</kbd></button>
+            <button className={`btn text${busy}`} onClick={() => run('run')} title="Run on the first example (not graded)"><span className="ms fill">play_arrow</span>Run</button>
+            <button className={`btn fill${busy}`} onClick={() => run('submit')} title="Run all tests and mark it done (⌘↵)">Submit<kbd>⌘↵</kbd></button>
           </>}
           editor={{ path: key, value: code, theme, language, onChange: onCode, onCheck: () => live.current.submit?.() }}
           below={

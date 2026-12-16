@@ -161,9 +161,9 @@ export default function CppLearnWorkbench({ lesson, next, redoMode, rec, theme, 
         mode: 'cpp-learn', language: 'cpp', title: lesson.title, statement: lesson.task, kind: lesson.kind,
         code, results: u.res, reference: unlocked ? lesson.solution : null, preset,
       })} />
-      <button className="btn text" onClick={() => run('run')} disabled={!!busy}><span className="ms fill">play_arrow</span><span className="lbl">Run</span></button>
-      <button className="btn fill" onClick={() => run('check')} disabled={!!busy} title="Ctrl or Cmd + Enter">
-        {busy ? <><span className="ms spin">progress_activity</span>Working…</> : <>Check my code<kbd>⌘↵</kbd></>}
+      <button className="btn text" onClick={() => run('run')} disabled={!!busy} title="Run on the first example (not graded)"><span className="ms fill">play_arrow</span><span className="lbl">Run</span></button>
+      <button className="btn fill" onClick={() => run('check')} disabled={!!busy} title="Run all tests and mark it done (⌘↵)">
+        {busy ? <><span className="ms spin">progress_activity</span>Submitting…</> : <>Submit<kbd>⌘↵</kbd></>}
       </button>
     </>
   )

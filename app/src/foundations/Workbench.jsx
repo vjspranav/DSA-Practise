@@ -138,9 +138,9 @@ export default function Workbench({ lesson, next, redoMode, rec, theme, store, o
               mode: 'foundations', language: 'cpp', title: lesson.title, statement: lesson.task, kind: lesson.kind,
               code, results: res, reference: unlocked ? lesson.solution : null, preset,
             })} />
-            <button className={`btn text${u.busy ? ' busy' : ''}`} onClick={() => run('run')}><span className="ms fill">play_arrow</span>Run</button>
-            <button className={`btn fill${u.busy ? ' busy' : ''}`} onClick={() => run('check')} title="Ctrl or Cmd + Enter">
-              Check my code<kbd>⌘↵</kbd>
+            <button className={`btn text${u.busy ? ' busy' : ''}`} onClick={() => run('run')} title="Run on the first example (not graded)"><span className="ms fill">play_arrow</span>Run</button>
+            <button className={`btn fill${u.busy ? ' busy' : ''}`} onClick={() => run('check')} title="Run all tests and mark it done (⌘↵)">
+              Submit<kbd>⌘↵</kbd>
             </button>
           </>}
           editor={{ path: key, value: code, theme, onChange: v => store.setCode(lesson.id, v, redoMode), onCheck: () => live.current.check?.() }}
