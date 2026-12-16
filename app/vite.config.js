@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { precacheFiles, precacheVersion, stampWorker } from './build/precache.js'
+import { precacheFiles, precacheVersion, runtimeFiles, stampWorker } from './build/precache.js'
 
 // Copy Pyodide runtime files to dist so they're served from the same origin.
 // Vite doesn't bundle node_modules that are excluded from optimizeDeps (WASM).
@@ -52,9 +52,11 @@ function swPrecache() {
       // The worker itself is part of the list but is stamped after hashing, so hash everything else.
       const entries = await Promise.all(files.filter(f => f !== '/coi-serviceworker.js').map(async f => [f, await readFile(join(outDir, f))]))
       const version = precacheVersion(entries)
+      const rtEntries = await Promise.all(runtimeFiles(all).map(async f => [f, await readFile(join(outDir, f))]))
+      const rtVersion = precacheVersion(rtEntries)
       const swPath = join(outDir, 'coi-serviceworker.js')
-      await writeFile(swPath, stampWorker(await readFile(swPath, 'utf8'), version))
-      await writeFile(join(outDir, 'sw-precache.json'), JSON.stringify({ version, files }, null, 2))
+      await writeFile(swPath, stampWorker(await readFile(swPath, 'utf8'), version, rtVersion))
+      await writeFile(join(outDir, 'sw-precache.json'), JSON.stringify({ version, rtVersion, files }, null, 2))
     },
   }
 }

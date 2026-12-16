@@ -83,7 +83,7 @@ try {
   check('1. Submit button reads "Submit"', await ev(`document.querySelector('.ed-h .btn.fill')?.textContent.startsWith('Submit') ?? false`))
   await clickText('.ed-h .btn.fill', 'Submit')
   check('1. online Submit passes (compiler cached as a side effect)', await waitFor(`!!JSON.parse(localStorage.getItem('dsa-cpp-learn') ?? '{}').lessons?.['${sum.id}']?.passedAt`, 120000))
-  const cached = JSON.parse(await ev(`caches.open('dsa-runtime-v1').then(c => c.keys()).then(ks => JSON.stringify(ks.map(k => k.url)))`) ?? '[]')
+  const cached = JSON.parse(await ev(`caches.keys().then(ks => caches.open(ks.find(n => n.startsWith('dsa-runtime-')))).then(c => c.keys()).then(ks => JSON.stringify(ks.map(k => k.url)))`) ?? '[]')
   check('1. runtime cache has the compiler files', ['/wasm-clang/clang', '/wasm-clang/lld', '/wasm-clang/sysroot.tar', '/wasm-clang/worker.js'].every(p => cached.some(u => u.endsWith(p))), cached.join('\n      '))
   check('1. runtime cache has Monaco from the pinned CDN path', cached.some(u => u.includes('cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs/')), `${cached.length} entries`)
 
@@ -92,7 +92,7 @@ try {
   await seed({ ...SEED, 'dsa-cpp-learn': { last: sum.id, lessons: { [sum.id]: { code: sum.solution } } } })
   requests.length = 0
   await nav(`${BASE}/`)
-  check('2. offline: navigator.onLine is false', (await ev('navigator.onLine')) === false)
+  check('2. offline: navigator.onLine is false', (await ev('navigator.onLine')) === false, await ev('location.href + " | " + document.title + " | " + document.body?.innerText.slice(0, 200)'))
   check('2. offline reload: shell and editor appear', await shellUp())
   check('2. offline reload: still cross-origin isolated', await ev('crossOriginIsolated'))
 
@@ -132,6 +132,10 @@ try {
   check('6. Reload applies it: the bar goes away and the new worker controls the page', await waitFor(`!document.querySelector('.upd') && !!document.querySelector('.drawer')`, 20000) && !!oldCtl
     && await waitFor(`navigator.serviceWorker.controller?.state === 'activated'`, 10000))
   check('6. the new version is the active worker', (await ev(`fetch('/coi-serviceworker.js').then(r => r.text())`)).includes('ffffffffffffffff'))
+  // Deployed while the page loads: the new worker is installing as the app mounts. The bar must still appear, with no extra reload.
+  writeFileSync(SW, readFileSync(SW_BAK, 'utf8').replace(/VERSION = '[0-9a-f]{16}'/, "VERSION = 'eeeeeeeeeeeeeeee'"))
+  await nav(`${BASE}/`); await shellUp()
+  check('6. new build found during page load: the bar appears in the same visit', await waitFor(`/New version available/.test(document.querySelector('.upd')?.textContent ?? '')`, 20000))
 } catch (e) {
   check('self-test ran without throwing', false, String(e?.stack ?? e))
 }

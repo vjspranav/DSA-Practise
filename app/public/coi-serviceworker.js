@@ -7,8 +7,8 @@
  *    - the build's files (listed in /sw-precache.json) are cached on install, in a cache named for the build
  *    - /assets/* is served cache first
  *    - page loads go network first and fall back to the cached index.html
- *    - the C++ compiler, Pyodide and Monaco are cached the first time they are used (a separate cache that
- *      survives app updates)
+ *    - the C++ compiler, Pyodide and Monaco are cached the first time they are used (a separate cache, renamed when
+ *      the compiler or Pyodide files change)
  *    - the API and the Rust Playground are never cached
  *
  * When loaded as a <script> it registers itself and reloads once so the worker takes control.
@@ -23,7 +23,8 @@
     const DEV = VERSION.startsWith('__');
     const APP_PREFIX = 'dsa-app-';
     const APP_CACHE = APP_PREFIX + VERSION;
-    const RUNTIME_CACHE = 'dsa-runtime-v1';
+    const RUNTIME_PREFIX = 'dsa-runtime-';
+    const RUNTIME_CACHE = RUNTIME_PREFIX + '__RT_VERSION__';   // stamped: a changed compiler or Pyodide gets a fresh cache
     const MONACO_HOST = 'cdn.jsdelivr.net';
     const MONACO_PATH = '/npm/monaco-editor@';
 
@@ -37,7 +38,7 @@
     self.addEventListener('activate', (event) => {
       event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.filter((n) => n.startsWith(APP_PREFIX) && n !== APP_CACHE).map((n) => caches.delete(n)));
+        await Promise.all(names.filter((n) => (n.startsWith(APP_PREFIX) && n !== APP_CACHE) || (n.startsWith(RUNTIME_PREFIX) && n !== RUNTIME_CACHE)).map((n) => caches.delete(n)));
         await self.clients.claim();
       })());
     });
@@ -96,19 +97,33 @@
       return res;
     }
 
+    // Network first. If the network has not answered in 4 s, serve the cached page; the fetch carries on and
+    // refreshes the cache for next time.
     async function navigation(request) {
-      try {
-        const res = await fetch(request);
-        if (!DEV && res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
-          caches.open(APP_CACHE).then((c) => c.put('/index.html', res.clone())).catch(() => {});
+      const cachedPage = async () => {
+        const cached = await caches.match('/index.html', { cacheName: APP_CACHE });
+        return cached ? withCoi(cached) : null;
+      };
+      const net = fetch(request).then((res) => {
+        if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+          const copy = res.clone();   // clone before the body is handed on
+          caches.open(APP_CACHE).then((c) => c.put('/index.html', copy)).catch(() => {});
         }
         return withCoi(res);
+      });
+      let timer;
+      const slow = new Promise((resolve) => { timer = setTimeout(async () => resolve(await cachedPage()), 4000); });
+      try {
+        const first = await Promise.race([net, slow]);
+        if (first) return first;
+        return await net;   // nothing cached yet: keep waiting for the network
       } catch (err) {
-        if (!DEV) {
-          const cached = await caches.match('/index.html', { cacheName: APP_CACHE });
-          if (cached) return withCoi(cached);
-        }
+        const cached = await cachedPage();
+        if (cached) return cached;
         throw err;
+      } finally {
+        clearTimeout(timer);
+        net.catch(() => {});
       }
     }
 

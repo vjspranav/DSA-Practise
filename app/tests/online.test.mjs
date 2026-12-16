@@ -36,12 +36,25 @@ test('a failing sync does not throw out of the event handler', async () => {
   await new Promise(r => setTimeout(r, 5))
 })
 
-import { offlineStatus, offlineLine, RUNTIME_CACHE } from '../src/workbench/offlineStatus.js'
+import { offlineStatus, offlineLine } from '../src/workbench/offlineStatus.js'
 test('offlineStatus reads the runtime cache and the line says what is ready', async () => {
   const have = new Set(['/wasm-clang/sysroot.tar'])
-  const fake = { open: async name => { assert.equal(name, RUNTIME_CACHE); return { match: async p => (have.has(p) ? {} : undefined) } } }
+  const fake = { keys: async () => ['dsa-app-x', 'dsa-runtime-abc'], open: async name => { assert.equal(name, 'dsa-runtime-abc'); return { match: async p => (have.has(p) ? {} : undefined) } } }
   const s = await offlineStatus(fake)
   assert.deepEqual(s, { cpp: true, python: false })
   assert.equal(offlineLine(s), 'Works offline: C++ ✓ · Python (after first run)')
   assert.deepEqual(await offlineStatus(undefined), { cpp: false, python: false })
+})
+
+import { watchUpdate, applyUpdate } from '../src/workbench/swUpdate.js'
+test('watchUpdate sees a worker that is already installing when it subscribes', () => {
+  const installing = new EventTarget()
+  const reg = Object.assign(new EventTarget(), { active: {}, installing, waiting: null })
+  const seen = []
+  watchUpdate(reg, v => seen.push(v))
+  assert.deepEqual(seen, [false])
+  reg.waiting = { postMessage() {} }; reg.installing = null
+  installing.dispatchEvent(new Event('statechange'))
+  assert.equal(seen.at(-1), true)
+  assert.equal(applyUpdate(reg), true)
 })

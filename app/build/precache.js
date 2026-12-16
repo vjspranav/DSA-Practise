@@ -20,9 +20,19 @@ export function precacheVersion(entries) {
   return h.digest('hex').slice(0, 16)
 }
 
-export const PLACEHOLDER = '__SW_VERSION__'
+// The big runtimes are cached on first use under a name that carries this hash, so a changed compiler or Pyodide
+// is fetched again (and the old copy deleted on activate).
+export const runtimeFiles = files => files.filter(f => f.startsWith('wasm-clang/') || f.startsWith('node_modules/pyodide/')).sort()
 
-export function stampWorker(source, version) {
+export const PLACEHOLDER = '__SW_VERSION__'
+export const RT_PLACEHOLDER = '__RT_VERSION__'
+
+export function stampWorker(source, version, rtVersion) {
   if (!source.includes(PLACEHOLDER)) throw new Error('service worker has no version placeholder')
-  return source.split(PLACEHOLDER).join(version)
+  let out = source.split(PLACEHOLDER).join(version)
+  if (rtVersion !== undefined) {
+    if (!out.includes(RT_PLACEHOLDER)) throw new Error('service worker has no runtime version placeholder')
+    out = out.split(RT_PLACEHOLDER).join(rtVersion)
+  }
+  return out
 }
