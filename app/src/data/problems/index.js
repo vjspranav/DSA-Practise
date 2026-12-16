@@ -5,6 +5,7 @@ import { PROBLEMS as HEAP           } from './heap'
 import { PROBLEMS as SLIDING_WINDOW, VIZ as SLIDING_WINDOW_VIZ } from './sliding-window.jsx'
 import { PROBLEMS as STACKS_QUEUES, VIZ as STACKS_QUEUES_VIZ  } from './stacks-queues.jsx'
 import { PROBLEMS as BIT_MANIPULATION } from './bit-manipulation'
+import { INPUT_SPECS } from './inputSpecs'
 
 export const CATEGORIES = [
   { id: 'binary-search',     label: 'Binary Search' },
@@ -24,7 +25,7 @@ export const PROBLEMS = [
   ...SLIDING_WINDOW,
   ...STACKS_QUEUES,
   ...BIT_MANIPULATION,
-]
+].map(p => (INPUT_SPECS[p.id] ? { ...p, ...INPUT_SPECS[p.id] } : p))
 
 export const vizComponents = {
   ...BINARY_TREES_VIZ,

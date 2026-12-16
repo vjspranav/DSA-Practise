@@ -1,0 +1,142 @@
+/* Typed custom input (Problems mode). Same tokens as the workbench (.fnd); classes are ti-*.
+   Ported from docs/mockups/v8/inputs.html. */
+.fnd { --ti-bg: #f6f8fc; }
+.fnd[data-theme=dark] { --ti-bg: #12151d; }
+
+.fnd .cin.typed { gap: 12px; }
+.fnd .cin.typed .row .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 8px; background: var(--pri-c); color: var(--on-pri-c); font-size: 12.5px; font-weight: 500; }
+.fnd .ti { display: flex; flex-direction: column; gap: 14px; }
+.fnd .ti-body { display: flex; flex-direction: column; gap: 18px; max-height: min(44vh, 400px); overflow: auto; padding: 4px 4px 4px 2px; margin: -4px -4px -4px -2px; }
+.fnd .ti-stack { display: flex; flex-direction: column; gap: 18px; }
+.fnd .ti-fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 24px; }
+.fnd .ti-par { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fnd .ti-pl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fnd .ti-pl .pn { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); }
+.fnd .ti-pl .pt { font-family: var(--mono); font-size: 12px; color: var(--sub); background: var(--card2); padding: 0 7px; border-radius: 6px; }
+.fnd .ti-pl .ph { margin-left: auto; font-size: 12.5px; color: var(--sub); }
+.fnd .ti-hint { font-size: 12.5px; color: var(--sub); }
+.fnd .ti .ms { font-size: 16px; }
+.fnd .ti-vmsg { font-size: 12.5px; display: flex; gap: 6px; align-items: center; min-height: 19px; color: var(--sub); }
+.fnd .ti-vmsg.bad { color: var(--bad); }
+.fnd .ti-vmsg.ok { color: var(--ok); }
+.fnd .ti-vmsg .ms { font-size: 15px; }
+.fnd .ti-note { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--on-pri-c); background: var(--pri-c); border-radius: 8px; padding: 8px 12px; }
+
+/* number and text fields */
+.fnd .ti-fld { display: flex; flex-direction: column; gap: 5px; }
+.fnd .ti-inp { height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; font-family: var(--mono); font-size: 14px; width: 100%; color: var(--text); transition: border-color .2s, box-shadow .2s; }
+.fnd .ti-inp:hover { border-color: var(--sub); }
+.fnd .ti-inp:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri-c); }
+.fnd .ti-inp.bad { border-color: var(--bad); background: var(--bad-c); }
+.fnd .ti-inp.bad:focus { box-shadow: 0 0 0 2px var(--bad-c); }
+.fnd .ti-inp.good { border-color: var(--ok); }
+.fnd .ti-inp.sm { width: 90px; height: 34px; }
+
+/* chips (arrays and linked lists) */
+.fnd .ti-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fnd .ti-fragment { display: inline-flex; align-items: center; gap: 4px; }
+.fnd .ti-cc { display: inline-flex; align-items: center; height: 38px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; transition: border-color .2s, box-shadow .2s, opacity .2s; position: relative; }
+.fnd .ti-cc:focus-within { border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri-c); }
+.fnd .ti-cc.bad { border-color: var(--bad); background: var(--bad-c); }
+.fnd .ti-cc.drag { opacity: .35; }
+.fnd .ti-cc.over::before { content: ''; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--pri); }
+.fnd .ti-cc .grip { width: 18px; height: 100%; display: grid; place-items: center; color: var(--sub); cursor: grab; opacity: .55; }
+.fnd .ti-cc:hover .grip, .fnd .ti-cc:focus-within .grip { opacity: 1; }
+.fnd .ti-cc .grip .ms { font-size: 16px; }
+.fnd .ti-cc input { border: 0; background: none; text-align: center; font-family: var(--mono); font-size: 14px; height: 100%; min-width: 2ch; padding: 0 2px; color: var(--text); }
+.fnd .ti-cc input:focus { outline: none; }
+.fnd .ti-cc .x { width: 22px; height: 22px; margin-right: 4px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
+.fnd .ti-cc .x:hover { background: var(--card2); color: var(--bad); }
+.fnd .ti-cc .x .ms { font-size: 14px; }
+.fnd .ti-add { height: 38px; min-width: 38px; padding: 0 10px; border-radius: 8px; border: 1.5px dashed var(--sub); color: var(--sub); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; transition: background .2s, color .2s, border-color .2s; }
+.fnd .ti-add:hover { background: var(--pri-c); color: var(--on-pri-c); border-color: var(--pri); }
+.fnd .ti-arr { color: var(--sub); font-size: 20px !important; }
+.fnd .ti-nul { height: 38px; padding: 0 12px; border-radius: 8px; background: var(--card2); color: var(--sub); font-family: var(--mono); font-size: 12.5px; display: inline-flex; align-items: center; }
+.fnd .ti-llist { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.fnd .ti-llist .ln0 { font-family: var(--mono); font-size: 12px; color: var(--sub); flex: none; width: 62px; }
+.fnd .ti-llist .ti-chips { flex: 1; gap: 4px; }
+.fnd .ti-llist > .x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); flex: none; }
+.fnd .ti-llist > .x:hover { background: var(--card2); color: var(--bad); }
+
+/* grid */
+.fnd .ti-gwrap { overflow: auto; padding: 6px 4px 4px 0; }
+.fnd table.ti-g { border-collapse: separate; border-spacing: 4px; }
+.fnd table.ti-g th { font-weight: 500; font-family: var(--mono); font-size: 11.5px; color: var(--sub); height: 22px; min-width: 22px; }
+.fnd table.ti-g th button { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; opacity: .55; color: var(--sub); }
+.fnd table.ti-g th button:hover { opacity: 1; background: var(--card2); color: var(--bad); }
+.fnd table.ti-g th button .ms { font-size: 13px; }
+.fnd .ti-gc { width: 60px; height: 40px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); text-align: center; font-family: var(--mono); font-size: 14px; color: var(--text); transition: background .2s, border-color .2s, box-shadow .2s; }
+.fnd .ti-gc:hover { border-color: var(--sub); }
+.fnd .ti-gc:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri-c); }
+.fnd button.ti-gc { text-align: center; }
+.fnd .ti-gc.bad { border-color: var(--bad); background: var(--bad-c); }
+.fnd .ti-gc.b { width: 44px; height: 44px; font-weight: 500; color: var(--sub); }
+.fnd .ti-gc.b.on { background: var(--pri); border-color: var(--pri); color: var(--on-pri); }
+.fnd .ti-gc.b:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+.fnd .ti-gtools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+
+/* small buttons used by the widgets */
+.fnd .ti .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; gap: 6px; }
+.fnd .ti .btn.ghost { border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.fnd .ti .btn.ghost[disabled] { opacity: .45; pointer-events: none; }
+.fnd .ti .btn.danger { color: var(--bad); }
+.fnd .ti .btn .ms { margin-left: 0; }
+
+/* tree */
+.fnd .ti-tree { display: flex; flex-direction: column; gap: 10px; }
+.fnd .ti-canvas { border-radius: 8px; border: 1px solid var(--line); background: var(--ti-bg); position: relative; overflow: auto; }
+.fnd .ti-canvas.dots { background-image: radial-gradient(var(--line) 1px, transparent 1.2px); background-size: 20px 20px; }
+.fnd .ti-canvas svg { display: block; width: 100%; height: auto; }
+.fnd .ti-tn { cursor: pointer; outline: none; }
+.fnd .ti-tn circle { fill: var(--card); stroke: var(--sub); stroke-width: 1.8; transition: fill .2s, stroke .2s; }
+.fnd .ti-tn text { font-family: var(--mono); font-size: 14px; fill: var(--text); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fnd .ti-tn:hover circle { stroke: var(--pri); }
+.fnd .ti-tn.sel circle { fill: var(--pri); stroke: var(--pri); }
+.fnd .ti-tn.sel text { fill: var(--on-pri); }
+.fnd .ti-tn.badn circle { stroke: var(--bad); fill: var(--bad-c); }
+.fnd .ti-tn.badn text { fill: var(--bad); }
+.fnd .ti-tn:focus-visible circle { stroke: var(--pri); stroke-width: 3; }
+.fnd .ti-gh { cursor: pointer; outline: none; }
+.fnd .ti-gh circle { fill: none; stroke: var(--sub); stroke-width: 1.4; stroke-dasharray: 3 3; opacity: .55; transition: opacity .2s, fill .2s, stroke .2s; }
+.fnd .ti-gh path { stroke: var(--sub); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
+.fnd .ti-gh:hover circle, .fnd .ti-gh:focus-visible circle { opacity: 1; stroke: var(--pri); fill: var(--pri-c); }
+.fnd .ti-gh:hover path, .fnd .ti-gh:focus-visible path { stroke: var(--on-pri-c); opacity: 1; }
+.fnd .ti-te { stroke: var(--sub); stroke-width: 1.6; fill: none; }
+.fnd .ti-te.g { stroke-dasharray: 3 4; opacity: .4; }
+.fnd .ti-lvl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fnd .ti-lvl .ti-hint { margin-right: 4px; }
+.fnd .ti-lvl .cell { min-width: 36px; height: 34px; padding: 0 8px; border-radius: 6px; background: var(--card2); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; line-height: 1.1; }
+.fnd .ti-lvl .cell i { font-style: normal; font-size: 9.5px; color: var(--sub); }
+.fnd .ti-lvl .cell.n { background: none; border: 1px dashed var(--line); color: var(--sub); }
+.fnd .ti-selbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--card2); min-height: 56px; }
+.fnd .ti-selbar .lbl { font-size: 13.5px; color: var(--sub); margin-right: 2px; }
+.fnd .ti-selbar .sp { flex: 1; }
+
+/* converted input preview */
+.fnd .ti-prev { border-radius: 8px; background: var(--ti-bg); border: 1px solid var(--line); overflow: hidden; }
+.fnd .ti-prev .ph2 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12.5px; color: var(--sub); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fnd .ti-prev .ph2 .sp { flex: 1; }
+.fnd .ti-prev .ph2 button { display: inline-flex; align-items: center; gap: 5px; color: var(--pri); font-weight: 500; font-size: 12.5px; padding: 2px 6px; border-radius: 6px; }
+.fnd .ti-prev .ph2 button:hover { background: var(--card2); }
+.fnd .ti-prev .ph2 button[disabled] { opacity: .45; pointer-events: none; }
+.fnd .ti-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 8px; background: var(--card2); font-size: 12px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.fnd .ti-prev .pb { padding: 10px 12px; font-family: var(--mono); font-size: 13px; color: var(--ed-text); display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow: auto; }
+.fnd .ti-prev .pb.bad { color: var(--bad); font-family: var(--font); }
+.fnd .ti-prev .ln { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
+.fnd .ti-prev .ln i { font-style: normal; color: var(--sub); text-align: right; user-select: none; overflow: hidden; text-overflow: ellipsis; }
+.fnd .ti-prev .ln span { white-space: pre-wrap; word-break: break-all; }
+
+.fnd .ti-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.fnd .ti-actions .sp { flex: 1; }
+.fnd .ti-tg { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.fnd .ti-sw { width: 46px; height: 28px; border-radius: 14px; background: var(--card2); border: 2px solid var(--sub); position: relative; transition: background .25s, border-color .25s; flex: none; }
+.fnd .ti-sw::after { content: ''; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--sub); transition: transform .3s var(--ease), background .25s, width .2s, height .2s, top .2s; }
+.fnd .ti-sw.on { background: var(--pri); border-color: var(--pri); }
+.fnd .ti-sw.on::after { transform: translateX(18px); background: var(--on-pri); width: 18px; height: 18px; top: 2px; left: 3px; }
+.fnd textarea.ti-ta { width: 100%; min-height: 120px; resize: vertical; border-radius: 8px; border: 1px solid var(--line); background: var(--ti-bg); padding: 12px; font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--ed-text); }
+.fnd textarea.ti-ta:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fnd .ti * { transition: none !important; }
+}
+.fnd .btn:disabled { opacity: .45; pointer-events: none; }

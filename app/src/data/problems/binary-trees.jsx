@@ -36,6 +36,142 @@ def findNode(root,val):
     if root.val==val: return root
     return findNode(root.left,val) or findNode(root.right,val)`
 
+// ── Custom input for the tree problems ───────────────────────────────────
+// Trees are typed in level order ("3 9 20 null null 15 7"). The builders above use -1 (C++) or None
+// (Python) for a missing child, so null, None, # and -1 all mean "no node".
+const customLines = text => String(text || '').replace(/\r/g, '').trim().split('\n').map(l => l.trim())
+const words = line => String(line || '').split(/[\s,;\[\]]+/).filter(Boolean)
+const ints = line => words(line).map(Number).filter(Number.isFinite).map(Math.trunc)
+function treeLits(line) {
+  const t = words(line).map(x => (/^(null|none|#)$/i.test(x) || x === '-1' || !Number.isFinite(Number(x))) ? null : String(Math.trunc(Number(x))))
+  return { cpp: t.map(x => x ?? '-1').join(','), py: t.map(x => x ?? 'None').join(',') }
+}
+const levelStrCpp = `
+string levelStr(TreeNode* r){
+    vector<string> o; queue<TreeNode*> q; q.push(r);
+    while(!q.empty()){auto n=q.front();q.pop(); if(!n){o.push_back("null");continue;} o.push_back(to_string(n->val)); q.push(n->left); q.push(n->right);}
+    while(!o.empty()&&o.back()=="null") o.pop_back();
+    string s; for(int i=0;i<(int)o.size();i++){if(i)s+=" ";s+=o[i];}
+    return s.empty()?"(empty tree)":s;
+}`
+const levelStrPy = `
+def levelStr(r):
+    from collections import deque
+    o=[]; q=deque([r])
+    while q:
+        n=q.popleft()
+        if n is None: o.append("null"); continue
+        o.append(str(n.val)); q.append(n.left); q.append(n.right)
+    while o and o[-1]=="null": o.pop()
+    return " ".join(o) or "(empty tree)"`
+const fmtVCpp = `auto fmtV=[](vector<int> v){string s;for(int i=0;i<(int)v.size();i++){if(i)s+=",";s+=to_string(v[i]);}return s;};`
+const CUSTOM_CPP = {
+  lca: ci => { const [a, b] = customLines(ci); const [p, q] = ints(b); return `
+${treeBuilderCpp}
+int main() {
+    Solution sol;
+    auto root=buildTree({${treeLits(a).cpp}});
+    auto p=findNode(root,${p ?? 0}), q=findNode(root,${q ?? 0});
+    auto got=sol.lowestCommonAncestor(root,p,q);
+    cout<<(got?to_string(got->val):string("null"))<<"\\n";
+    return 0;
+}` },
+  burn: ci => { const [a, b] = customLines(ci); return `
+${treeBuilderCpp}
+int main() {
+    Solution sol;
+    cout<<sol.timeToBurn(buildTree({${treeLits(a).cpp}}),${ints(b)[0] ?? 0})<<"\\n";
+    return 0;
+}` },
+  morris: ci => `
+${treeBuilderCpp}
+int main() {
+    Solution sol; ${fmtVCpp}
+    vector<int> t={${treeLits(customLines(ci)[0]).cpp}};
+    cout<<"pre:"<<fmtV(sol.morrisPreorder(buildTree(t)))<<"|in:"<<fmtV(sol.morrisInorder(buildTree(t)))<<"\\n";
+    return 0;
+}`,
+  children: ci => `
+${treeBuilderCpp}${levelStrCpp}
+bool verify(TreeNode* root){
+    if(!root||(!root->left&&!root->right)) return true;
+    int s=0; if(root->left)s+=root->left->val; if(root->right)s+=root->right->val;
+    return root->val==s && verify(root->left) && verify(root->right);
+}
+int main() {
+    Solution sol;
+    auto root=buildTree({${treeLits(customLines(ci)[0]).cpp}});
+    sol.changeTree(root);
+    cout<<(verify(root)?"valid":"invalid")<<": "<<levelStr(root)<<"\\n";
+    return 0;
+}`,
+  zigzag: ci => `
+${treeBuilderCpp}
+int main() {
+    Solution sol;
+    auto v=sol.zigzagLevelOrder(buildTree({${treeLits(customLines(ci)[0]).cpp}}));
+    string s="[";for(int i=0;i<(int)v.size();i++){s+="[";for(int j=0;j<(int)v[i].size();j++){if(j)s+=",";s+=to_string(v[i][j]);}s+="]";if(i+1<(int)v.size())s+=",";}
+    cout<<s+"]"<<"\\n";
+    return 0;
+}`,
+  construct: ci => { const [a, b] = customLines(ci); return `
+${levelStrCpp}
+int main() {
+    Solution sol;
+    vector<int> pre={${ints(a).join(',')}}, in_={${ints(b).join(',')}};
+    cout<<levelStr(sol.buildTree(pre,in_))<<"\\n";
+    return 0;
+}` },
+  boundary: ci => `
+${treeBuilderCpp}
+int main() {
+    Solution sol; ${fmtVCpp}
+    cout<<fmtV(sol.boundaryOfBinaryTree(buildTree({${treeLits(customLines(ci)[0]).cpp}})))<<"\\n";
+    return 0;
+}`,
+}
+const CUSTOM_PY = {
+  lca: ci => { const [a, b] = customLines(ci); const [p, q] = ints(b); return `
+${treeBuilderPy}
+sol = Solution()
+root=buildTree([${treeLits(a).py}])
+p=findNode(root,${p ?? 0}); q=findNode(root,${q ?? 0})
+got=sol.lowestCommonAncestor(root,p,q)
+print(got.val if got else "null")` },
+  burn: ci => { const [a, b] = customLines(ci); return `
+${treeBuilderPy}
+sol = Solution()
+print(sol.timeToBurn(buildTree([${treeLits(a).py}]),${ints(b)[0] ?? 0}))` },
+  morris: ci => `
+${treeBuilderPy}
+sol = Solution()
+t=[${treeLits(customLines(ci)[0]).py}]
+pre=",".join(map(str,sol.morrisPreorder(buildTree(t))))
+in_=",".join(map(str,sol.morrisInorder(buildTree(t))))
+print(f"pre:{pre}|in:{in_}")`,
+  children: ci => `
+${treeBuilderPy}${levelStrPy}
+def verify(root):
+    if not root or (not root.left and not root.right): return True
+    s=(root.left.val if root.left else 0)+(root.right.val if root.right else 0)
+    return root.val==s and verify(root.left) and verify(root.right)
+sol = Solution()
+root=buildTree([${treeLits(customLines(ci)[0]).py}]); sol.changeTree(root)
+print(("valid" if verify(root) else "invalid")+": "+levelStr(root))`,
+  zigzag: ci => `
+${treeBuilderPy}
+sol = Solution()
+print(str(sol.zigzagLevelOrder(buildTree([${treeLits(customLines(ci)[0]).py}]))).replace(" ",""))`,
+  construct: ci => { const [a, b] = customLines(ci); return `
+${levelStrPy}
+sol = Solution()
+print(levelStr(sol.buildTree([${ints(a).join(',')}],[${ints(b).join(',')}])))` },
+  boundary: ci => `
+${treeBuilderPy}
+sol = Solution()
+print(",".join(map(str,sol.boundaryOfBinaryTree(buildTree([${treeLits(customLines(ci)[0]).py}])))))`,
+}
+
 // ── 1. LCA in Binary Tree ────────────────────────────────────────────────
 const lcaBT = {
   id: 'lca-binary-tree',
@@ -57,8 +193,8 @@ const lcaBT = {
     'Recurse left and right. If both return non-null, root is the LCA.',
     'Otherwise return whichever subtree returned non-null.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)\nLine 2: p q (values of two nodes in the tree)',
+  defaultCustomInput: '3 5 1 6 2 0 8 null null 7 4\n5 1',
   testCases: [
     { label: 'Root LCA',   input: 'tree=[3,5,1,6,2,0,8], p=5, q=1', expected: '3' },
     { label: 'Ancestor',   input: 'tree=[3,5,1,6,2,0,8], p=5, q=6', expected: '5' },
@@ -116,8 +252,7 @@ int main() {
     else if(tc==4) run({1,2,3,4,5},4,5,2,4);
     return 0;
 }`
-    if (mode === 'custom') return `
-int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.lca(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -146,7 +281,7 @@ chk(4,[1,2,3,4,5],4,5,2)
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.lca(customInput)
   },
 }
 
@@ -170,8 +305,8 @@ const burnBT = {
     'Multi-source BFS from target: each level = 1 second. Spread to left, right, parent.',
     'Use a visited set. The answer is the number of BFS levels − 1.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)\nLine 2: target (value of the node that catches fire)',
+  defaultCustomInput: '1 2 3 4 5 6 7\n5',
   testCases: [
     { label: 'Example',   input: 'tree=[1,2,3,4,5,6,7], target=5',     expected: '3' },
     { label: 'Root leaf', input: 'tree=[1], target=1',                  expected: '0' },
@@ -224,7 +359,7 @@ int main() {
     else if(tc==4) p(sol.timeToBurn(buildTree({1,2,-1,3,-1}),3),2,4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.burn(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -249,7 +384,7 @@ chk(4,[1,2,None,3,None],3,2)
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.burn(customInput)
   },
 }
 
@@ -273,8 +408,8 @@ const morrisTraversal = {
     'For preorder: visit current before moving left (instead of after unthreading).',
     'No additional data structures needed beyond a few pointers.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)',
+  defaultCustomInput: '1 2 3 4 5 6 7',
   testCases: [
     { label: 'Full tree',   input: 'tree=[1,2,3,4,5,6,7]', expected: 'pre:1,2,4,5,3,6,7|in:4,2,5,1,6,3,7' },
     { label: 'Single',      input: 'tree=[1]',              expected: 'pre:1|in:1'                         },
@@ -343,7 +478,7 @@ int main() {
     else if(tc==4) run({1,-1,2,-1,3},"pre:1,2,3|in:1,2,3",4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.morris(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -372,7 +507,7 @@ chk(4,[1,None,2,None,3],"pre:1,2,3|in:1,2,3")
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.morris(customInput)
   },
 }
 
@@ -397,8 +532,8 @@ const childrenSum = {
     'After setting children, recurse into children, then update parent to children sum on the way back up.',
     'Two-pass approach: first pass pushes larger values down, second pass pushes sums back up.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)',
+  defaultCustomInput: '2 35 10 2 3 5 2',
   testCases: [
     { label: 'GFG ex',   input: 'tree=[2,35,10,2,3,5,2]', expected: 'valid' },
     { label: 'Single',   input: 'tree=[5]',                expected: 'valid' },
@@ -461,7 +596,7 @@ int main() {
     else if(tc==4) run({10,4,6,1,3,2,4},4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.children(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -492,7 +627,7 @@ chk(1,[2,35,10,2,3,5,2]); chk(2,[5]); chk(3,[1,2]); chk(4,[10,4,6,1,3,2,4])
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.children(customInput)
   },
 }
 
@@ -517,8 +652,8 @@ const zigzagLevelOrder = {
     'After collecting each level, reverse it if the level index is odd (0-indexed).',
     'Use a deque or just reverse the level vector on alternating levels.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)',
+  defaultCustomInput: '3 9 20 null null 15 7',
   testCases: [
     { label: 'Example 1', input: 'tree=[3,9,20,-1,-1,15,7]',    expected: '[[3],[20,9],[15,7]]'         },
     { label: 'Single',    input: 'tree=[1]',                     expected: '[[1]]'                      },
@@ -577,7 +712,7 @@ int main() {
     else if(tc==4) run({1,2,3,4,5,6,7},"[[1],[3,2],[4,5,6,7]]",4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.zigzag(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -603,7 +738,7 @@ chk(4,[1,2,3,4,5,6,7],"[[1],[3,2],[4,5,6,7]]")
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.zigzag(customInput)
   },
 }
 
@@ -626,8 +761,8 @@ const constructBT = {
     'Find the root in inorder — elements to its left form the left subtree, right form the right subtree.',
     'Use a hashmap for O(1) inorder index lookup. Recurse with adjusted index ranges.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: preorder (space-separated)\nLine 2: inorder (space-separated)',
+  defaultCustomInput: '3 9 20 15 7\n9 3 15 20 7',
   testCases: [
     { label: 'Example',  input: 'pre=[3,9,20,15,7], in=[9,3,15,20,7]', expected: '[3,9,20,-1,-1,15,7]' },
     { label: 'Single',   input: 'pre=[1], in=[1]',                      expected: '[1]'                 },
@@ -689,7 +824,7 @@ int main() {
     else if(tc==4) run({1,2,3},{1,2,3},"1,2,3",4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.construct(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     if (mode === 'run') return `
@@ -720,7 +855,7 @@ chk(4,[1,2,3],[1,2,3],"1,2,3")
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.construct(customInput)
   },
 }
 
@@ -744,8 +879,8 @@ const boundaryTraversal = {
     'Exclude the root from left/right boundary traversal (add it separately at the start).',
     'Combine: root + left boundary + leaves + reversed right boundary.',
   ],
-  inputFormat: 'Conceptual — use run/submit modes',
-  defaultCustomInput: '',
+  inputFormat: 'Line 1: tree in level order (null for a missing child)',
+  defaultCustomInput: '1 2 3 4 5 6 7',
   testCases: [
     { label: 'Full tree',   input: 'tree=[1,2,3,4,5,6,7]', expected: '1,2,4,5,6,7,3'   },
     { label: 'Single',      input: 'tree=[1]',              expected: '1'                },
@@ -804,7 +939,7 @@ int main() {
     else if(tc==4) run({1,2,3},"1,2,3",4);
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return CUSTOM_CPP.boundary(customInput)
   },
   buildPythonHarness(mode, customInput = '') {
     const helper = treeBuilderPy
@@ -830,7 +965,7 @@ chk(4,[1,2,3],"1,2,3")
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return CUSTOM_PY.boundary(customInput)
   },
 }
 

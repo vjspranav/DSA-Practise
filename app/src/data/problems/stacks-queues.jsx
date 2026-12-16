@@ -204,6 +204,8 @@ print(",".join(map(str,sol.asteroidCollision([${a.join(',')}]))))`
   },
 }
 
+const celebrityRows = text => String(text || '').trim().split('\n').map(l => l.trim().split(/\s+/).filter(Boolean).map(x => (Number(x) ? 1 : 0))).filter(r => r.length)
+
 // ── 3. Celebrity Problem ─────────────────────────────────────────────────
 const celebrityProblem = {
   id: 'celebrity-problem',
@@ -225,8 +227,8 @@ const celebrityProblem = {
     'One candidate remains. Verify it by checking it knows no one and everyone knows it.',
     'Total calls: O(n).',
   ],
-  inputFormat: 'Conceptual — use run/submit modes (knows matrix encoded as input)',
-  defaultCustomInput: '',
+  inputFormat: 'Each line: one row of the knows matrix, space-separated 0/1 (row i, column j is 1 when person i knows person j)',
+  defaultCustomInput: '0 0 1 0\n0 0 1 0\n0 0 0 0\n0 0 1 0',
   testCases: [
     { label: 'Example 1', input: 'n=4, celebrity=2', expected: '2'  },
     { label: 'Example 2', input: 'n=2, celebrity=1', expected: '1'  },
@@ -271,7 +273,13 @@ int main() {
     else if(tc==4){vector<vector<int>> m={{0,1,1},{0,0,1},{0,0,0}};p(sol.celebrity((int)m.size(),m),2,4);}
     return 0;
 }`
-    if (mode === 'custom') return `int main(){cout<<"Use run/submit mode\\n";return 0;}`
+    if (mode === 'custom') return `
+int main() {
+    Solution sol;
+    vector<vector<int>> m={${celebrityRows(customInput).map(r => `{${r.join(',')}}`).join(',')}};
+    cout<<sol.celebrity((int)m.size(),m)<<"\\n";
+    return 0;
+}`
   },
   buildPythonHarness(mode, customInput = '') {
     if (mode === 'run') return `
@@ -294,7 +302,10 @@ chk(4,[[0,1,1],[0,0,1],[0,0,0]],2)
 print("\\n---RESULT---")
 for r in res: print(r)
 print(f"SUMMARY:{passed}:4")`
-    if (mode === 'custom') return `print("Use run/submit mode")`
+    if (mode === 'custom') return `
+sol = Solution()
+m=[${celebrityRows(customInput).map(r => `[${r.join(',')}]`).join(',')}]
+print(sol.celebrity(len(m),m))`
   },
 }
 
