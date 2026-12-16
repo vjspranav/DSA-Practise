@@ -13,7 +13,8 @@ import RustHelp from './RustHelp'
 import RustResults from './RustResults'
 import { assembleSource, forbiddenHit } from './grade'
 import { gradeReply, runOutput } from './evaluate'
-import { PlaygroundError, run as playground } from './playground'
+import { PlaygroundError, run as playground, OFFLINE_MESSAGE } from './playground'
+import { useOnline, isOnline } from '../workbench/useOnline'
 import { STAGES } from './lessons'
 import { shellIsActive } from '../settings/nav'
 
@@ -41,6 +42,7 @@ export default function RustWorkbench({ lesson, next, redoMode, rec, theme, stor
   const predict = lesson.kind === 'predict'
   const [u, patch] = useLessonUi(key, { ideaOpen: true, round: 0, pick: null, revealed: false })
   const { toggleTab, showTab, moreHint } = useHelpTabs(key, u, patch)
+  const online = useOnline()
 
   const [folded, setFolded] = useState(readFolded)
   const taught = !!lesson.teach
@@ -91,6 +93,8 @@ export default function RustWorkbench({ lesson, next, redoMode, rec, theme, stor
     // Local checks first: a forbidden hit never reaches the network and costs nothing.
     const msg = forbiddenHit(lesson, src)
     if (msg) { patch(key, { res: { kind: 'forbidden', msg, note: 'Not counted as a miss.' }, sel: null }); return }
+    // Offline: say so at once and send nothing.
+    if (!isOnline()) { patch(key, { res: { kind: 'error', msg: OFFLINE_MESSAGE }, sel: null }); return }
     patch(key, { busy: mode, nudge: false, sel: null })
     const ctl = abort.current = new AbortController()
     let reply
@@ -153,15 +157,16 @@ export default function RustWorkbench({ lesson, next, redoMode, rec, theme, stor
   ) : (
     <>
       <span className="note" title="Your code is sent to play.rust-lang.org to be compiled and run"><span className="ms">cloud</span><span className="nt">Runs on the Rust Playground</span></span>
+      {!online && <span className="offchip" role="status"><span className="ms">cloud_off</span>Offline</span>}
       <span className="sp" />
       <ReviewButton hasReference={unlocked && !!lesson.solution} build={preset => buildReviewPrompt({
         mode: 'rust', language: 'rust', title: lesson.title, statement: lesson.task,
         kind: u.res?.compile?.code ? `${lesson.kind}: ${u.res.compile.code}` : lesson.kind,
         code, results: u.res, reference: unlocked ? lesson.solution : null, preset,
       })} />
-      <button className="btn text" onClick={() => run('run')} disabled={!!busy}><span className="ms fill">play_arrow</span><span className="lbl">Run</span></button>
-      <button className="btn fill" onClick={() => run('check')} disabled={!!busy} title="Ctrl or Cmd + Enter">
-        {busy ? <><span className="ms spin">progress_activity</span>Compiling…</> : <>Check my code<kbd>⌘↵</kbd></>}
+      <button className="btn text" onClick={() => run('run')} disabled={!!busy} title="Run on the first example (not graded)"><span className="ms fill">play_arrow</span><span className="lbl">Run</span></button>
+      <button className="btn fill" onClick={() => run('check')} disabled={!!busy} title="Run all tests and mark it done (⌘↵)">
+        {busy ? <><span className="ms spin">progress_activity</span>Submitting…</> : <>Submit<kbd>⌘↵</kbd></>}
       </button>
     </>
   )

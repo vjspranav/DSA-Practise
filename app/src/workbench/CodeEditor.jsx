@@ -1,7 +1,11 @@
 import { useMemo } from 'react'
-import Editor from '@monaco-editor/react'
+import Editor, { loader } from '@monaco-editor/react'
 import { useSettings } from '../settings/useSettings'
 import { editorOptions } from '../settings/settings'
+
+// Pinned to the version the loader used to default to, so the editor looks the same and the service worker
+// can cache one stable URL for offline use.
+loader.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs' } })
 
 const THEMES = {
   'fnd-light': { base: 'vs', k: '7b3fc4', s: 'b25a00', c: '8f9bb3', bg: '#ffffff', fg: '#1c2230', num: '#a7b1c4', cur: '#f1f5fc', accent: '#1a56c4', sel: '#1a56c433' },

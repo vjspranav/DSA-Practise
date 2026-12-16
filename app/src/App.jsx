@@ -12,6 +12,7 @@ import Onboarding from './onboarding/Onboarding'
 import { PROGRESS_KEYS } from './onboarding/summary'
 import { SyncProvider, useSync, hasAccountHint } from './sync/useSync'
 import { BOOT } from './sync/boot'
+import UpdateBar from './workbench/UpdateBar'
 
 const MODE_KEY = 'dsa-mode'
 const TRACK_KEY = 'dsa-track'
@@ -136,6 +137,7 @@ function AppInner() {
   return (
     <>
       {shell}
+      <UpdateBar theme={store.state.theme} />
       {onboarding && <Onboarding onFinish={finishOnboarding} onSkip={opts => finishOnboarding({ fresh: opts?.fresh, reload: opts?.reload, adopted: opts?.adopted })} />}
       {settingsAt && !onboarding && <SettingsPage section={settingsAt} onSection={setSettingsAt} onClose={closeSettings} />}
     </>

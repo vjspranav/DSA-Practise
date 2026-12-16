@@ -1,0 +1,6 @@
+.fnd.upd { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: auto; height: auto; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(22, 27, 38, .18); font: 500 13.5px var(--font); }
+.fnd.upd .ms { font-size: 18px; color: var(--pri); }
+.fnd.upd .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: var(--pri); font: 600 13.5px var(--font); cursor: pointer; }
+.fnd.upd .btn:hover { background: var(--pri-c); }
+.fnd.upd .btn:disabled { opacity: .6; cursor: default; }
+@media (max-width: 720px) { .fnd.upd { left: 16px; right: 16px; justify-content: space-between; } }

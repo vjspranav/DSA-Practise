@@ -9,6 +9,7 @@ import { describe } from './summary'
 import { api } from '../sync/api'
 import { PROVIDERS } from '../sync/ProviderIcons'
 import SyncChoice from '../sync/SyncChoice'
+import { useOnline } from '../workbench/useOnline'
 
 const ic = (name, cls = '') => <span className={`ms ${cls}`} aria-hidden="true">{name}</span>
 
@@ -109,6 +110,7 @@ const authNote = msg => msg && <div className="ob-note warn" role="alert">{ic('e
 //   signed in, both sides have progress              -> SyncChoice (keep both / use my account / use this browser)
 //   signed in, only the account has progress         -> "Welcome back", loaded when onboarding finishes
 function AccountBlock({ sync, onBeforeSignIn }) {
+  const online = useOnline()
   if (!sync.enabled) return null
   if (sync.user) {
     const via = sync.user.providers?.map(p => (p === 'github' ? 'GitHub' : p === 'google' ? 'Google' : p)).join(' and ')
@@ -118,8 +120,9 @@ function AccountBlock({ sync, onBeforeSignIn }) {
     <>
       {authNote(sync.authError)}
       <div className="ob-signs">
-        {PROVIDERS.map(([p, name, Icon]) => (
-          <a key={p} className="ob-signbtn" href={api.signInUrl(p, '/?onboard=1')} onClick={onBeforeSignIn}><Icon />Continue with {name}</a>
+        {PROVIDERS.map(([p, name, Icon]) => (online
+          ? <a key={p} className="ob-signbtn" href={api.signInUrl(p, '/?onboard=1')} onClick={onBeforeSignIn}><Icon />Continue with {name}</a>
+          : <span key={p} className="ob-signbtn off" role="link" aria-disabled="true" title="Sign in needs a connection"><Icon />Continue with {name}</span>
         ))}
       </div>
     </>

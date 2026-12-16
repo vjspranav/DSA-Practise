@@ -2,6 +2,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import { api, enabled } from './api'
 import { createSyncClient } from './syncClient'
 import { BOOT, AUTH_ERRORS } from './boot'
+import { attachOnlineSync } from './onlineSync'
 
 // Everything account-related for the React tree. With no server configured (`enabled` false) it does nothing:
 // no requests, no listeners, user stays null, and every account surface hides.
@@ -122,6 +123,9 @@ function Live({ children }) {
     document.addEventListener('visibilitychange', onVis)
     return () => { clearTimeout(timer); window.removeEventListener('dsa-storage', onStore); document.removeEventListener('visibilitychange', onVis) }
   }, [client, syncNow, reload])
+
+  // The connection came back: one sync pass (syncNow does nothing unless signed in and onboarded).
+  useEffect(() => attachOnlineSync(window, syncNow), [syncNow])
 
   const signIn = useCallback((provider, returnPath = '/?settings=sync') => { window.location.assign(api.signInUrl(provider, returnPath)) }, [])
   const linkProvider = useCallback((provider, returnPath = '/?settings=sync') => { window.location.assign(api.linkUrl(provider, returnPath)) }, [])

@@ -8,8 +8,10 @@ export class PlaygroundError extends Error {
   constructor(kind, message) { super(message); this.kind = kind }   // kind: offline | timeout | busy | down | aborted
 }
 
+export const OFFLINE_MESSAGE = "You're offline. Rust code runs on the Rust Playground, so Run and Submit need a connection. Your code is saved."
+
 const MESSAGES = {
-  offline: 'Could not reach the Rust Playground. Check your connection and try again.',
+  offline: OFFLINE_MESSAGE,
   timeout: 'The Rust Playground took too long to answer. Try again.',
   busy: 'The Rust Playground is busy right now (too many requests). Wait a moment and try again.',
   down: 'The Rust Playground did not answer. Try again.',

@@ -15,7 +15,7 @@ export function agoText(at, now = Date.now()) {
 export function statusLine(status, now = Date.now()) {
   switch (status?.state) {
     case 'syncing': return { icon: 'cloud_sync', tone: 'busy', text: 'Syncing…' }
-    case 'offline': return { icon: 'cloud_off', tone: 'warn', text: 'Offline, changes will sync later' }
+    case 'offline': return { icon: 'cloud_off', tone: 'warn', text: "Offline · changes will sync when you're back online" }
     case 'error': return { icon: 'error', tone: 'bad', text: `Sync failed: ${(status.message || 'unknown problem').replace(/\.$/, '')}.`, retry: true }
     case 'toolarge': return { icon: 'warning', tone: 'warn', text: status.message }
     default: {

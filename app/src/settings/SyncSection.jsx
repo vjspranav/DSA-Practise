@@ -6,6 +6,8 @@ import { PROVIDERS } from '../sync/ProviderIcons'
 import { api } from '../sync/api'
 import Avatar from '../sync/Avatar'
 import { Row } from './controls'
+import { useOnline } from '../workbench/useOnline'
+import { offlineStatus, offlineLine } from '../workbench/offlineStatus'
 
 const NAME = { github: 'GitHub', google: 'Google' }
 
@@ -16,6 +18,9 @@ export default function SyncSection() {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const sync = useSync()
+  const online = useOnline()
+  const [ready, setReady] = useState(null)
+  useEffect(() => { offlineStatus().then(setReady) }, [])
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState('')
   const [acctError, setAcctError] = useState('')
@@ -66,10 +71,12 @@ export default function SyncSection() {
           {user && status.state === 'toolarge' && <div className="st-note warn"><span className="ms">warning</span><div>{status.message}</div></div>}
           {!user && (
             <>
-              <p className="st-sub st-small st-lead">Sign in with GitHub or Google and your progress follows you to any device.</p>
+              <p className="st-sub st-small st-lead">Sign in with GitHub or Google and your progress follows you to any device.{!online && ' Sign in needs a connection.'}</p>
               {sync.authError && <p className="st-err" role="alert">{sync.authError}</p>}
               <div className="st-signs">
-                {PROVIDERS.map(([p, name, Icon]) => <a key={p} className="st-signbtn" href={api.signInUrl(p, '/?settings=sync')}><Icon />Continue with {name}</a>)}
+                {PROVIDERS.map(([p, name, Icon]) => online
+                  ? <a key={p} className="st-signbtn" href={api.signInUrl(p, '/?settings=sync')}><Icon />Continue with {name}</a>
+                  : <span key={p} className="st-signbtn off" role="link" aria-disabled="true" title="Sign in needs a connection"><Icon />Continue with {name}</span>)}
               </div>
             </>
           )}
@@ -105,13 +112,16 @@ export default function SyncSection() {
             </div>
           </div>
         )}
+        <p className="st-sub st-small st-mt" data-testid="offline-line">{offlineLine(ready)}</p>
         {error && <p className="st-err" role="alert">{error}</p>}
         {note && <p className="st-sub st-small st-mt" role="status">{note}</p>}
         {enabled && user && (
           <>
             {others.map(([p, name]) => (
               <Row key={p} title={`Link ${name}`} desc={`Add ${name} as a second way to sign in to this account.`}>
-                <a className="btn ghost sm" href={api.linkUrl(p, '/?settings=sync')}>Link {name}</a>
+                {online
+                  ? <a className="btn ghost sm" href={api.linkUrl(p, '/?settings=sync')}>Link {name}</a>
+                  : <button className="btn ghost sm" disabled title="Sign in needs a connection">Link {name}</button>}
               </Row>
             ))}
             <Row title="Sign out" desc="Your progress stays on this browser.">
